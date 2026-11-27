@@ -96,6 +96,19 @@ export default function PrintContractPage() {
         <p className="text-sm text-gray-600">
           {[biz.businessPhone, biz.businessAddress].filter(Boolean).join(' · ')}
         </p>
+        {/* Every accepted way to pay, on every printout — so a customer who picked
+            one method can switch without having to ask. The method they chose is
+            still printed with the totals below. */}
+        <p className="mt-1 text-sm text-gray-800">
+          <b>We accept · Aceptamos:</b>{' '}
+          {[
+            biz.zelleNumber ? `Zelle ${biz.zelleNumber}` : '',
+            'Credit/Debit card · Tarjeta',
+            'Cash · Efectivo',
+          ]
+            .filter(Boolean)
+            .join('  |  ')}
+        </p>
         <p className="mt-1 text-sm font-semibold">RENTAL ORDER &amp; AGREEMENT</p>
       </div>
 
@@ -154,17 +167,11 @@ export default function PrintContractPage() {
           )}
           {order.totals.miles != null && <p><b>Miles:</b> {order.totals.miles}</p>}
           {order.event.notes && <p><b>Notes:</b> {order.event.notes}</p>}
+          {/* The chosen method only; every accepted method, with the Zelle
+              number, is listed in the header. */}
           {order.paymentMethod && (
             <p className="mt-1">
-              <b>Payment:</b> {paymentMethodLabel(order.paymentMethod)}
-            </p>
-          )}
-          {/* Printed on every agreement, not only Zelle-method orders: most
-              orders never have a method set, so gating on it hid the number
-              almost everywhere. */}
-          {biz.zelleNumber && (
-            <p className="mt-1">
-              <b>Pay by Zelle / Pague por Zelle:</b> {biz.zelleNumber}
+              <b>Payment chosen · Pago elegido:</b> {paymentMethodLabel(order.paymentMethod)}
             </p>
           )}
         </div>
