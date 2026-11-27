@@ -3,11 +3,11 @@ import { adminDb } from '@/lib/firebase/admin'
 import { Order, customerName, itemName, paymentMethodLabel } from '@/lib/types'
 import { formatTime, fullAddress, mapsHref, money, amountOwed, securityDepositOf, securityDepositDue } from '@/lib/orders'
 import { isSquareConfigured } from '@/lib/square'
+import { businessInfo, acceptedPayments, ACCEPTED_PAYMENTS_TITLE } from '@/lib/settings'
 import CrewCollect from '@/components/CrewCollect'
 
 export const dynamic = 'force-dynamic'
 
-const business = process.env.NEXT_PUBLIC_BUSINESS_NAME || 'Party Rentals'
 
 // Public crew "job ticket" — what to deliver and where. Intentionally omits the
 // driver's license, the signed contract/waiver, the signature, and the itemized
@@ -61,8 +61,12 @@ export default async function JobPage({ params }: { params: { id: string } }) {
     <main className="min-h-screen bg-gray-50">
       <div className="mx-auto max-w-xl p-4 pb-16">
         <header className="py-4 text-center">
-          <h1 className="text-lg font-bold text-brand">{business}</h1>
+          <h1 className="text-lg font-bold text-brand">{businessInfo(settingsSnap.data()).businessName}</h1>
           <p className="text-sm text-gray-500">Delivery job ticket · Hoja de entrega</p>
+          <p className="mt-2 text-xs text-gray-600">
+            <strong>{ACCEPTED_PAYMENTS_TITLE}</strong>{' '}
+            {acceptedPayments(businessInfo(settingsSnap.data()).zelleNumber).join('  |  ')}
+          </p>
         </header>
 
         {/* When */}

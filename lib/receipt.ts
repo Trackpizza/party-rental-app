@@ -1,4 +1,5 @@
 import { Order, customerName, itemName } from './types'
+import { businessInfo, acceptedPaymentsHtml } from './settings'
 
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -24,7 +25,12 @@ function fmtTime(hhmm: string | null | undefined): string {
 }
 
 // Inline-styled HTML receipt (email clients need inline styles).
-export function buildReceiptHtml(order: Order, business: string, note?: string): string {
+export function buildReceiptHtml(
+  order: Order,
+  info: ReturnType<typeof businessInfo>,
+  note?: string,
+): string {
+  const business = esc(info.businessName)
   const rows = order.items
     .filter((i) => i.qty || i.amount || (i.options && i.options.length) || i.description || i.note)
     .map(
@@ -49,6 +55,7 @@ export function buildReceiptHtml(order: Order, business: string, note?: string):
   <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1a1a1a;">
     <h1 style="color:#7c2d91;font-size:20px;margin-bottom:2px;">${business}</h1>
     <p style="color:#888;margin-top:0;">Rental Receipt</p>
+    ${acceptedPaymentsHtml(info.zelleNumber)}
     ${noteBlock}
 
     <p style="margin:16px 0 4px;"><strong>${customerName(order.customer) || 'Customer'}</strong></p>
@@ -85,8 +92,8 @@ export function buildReceiptHtml(order: Order, business: string, note?: string):
     </p>
 
     <p style="color:#999;font-size:12px;margin-top:20px;">
-      ${process.env.NEXT_PUBLIC_BUSINESS_PHONE || ''}<br/>
-      ${process.env.NEXT_PUBLIC_BUSINESS_ADDRESS || ''}
+      ${esc(info.businessPhone)}<br/>
+      ${esc(info.businessAddress)}
     </p>
   </div>`
 }

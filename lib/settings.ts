@@ -68,6 +68,29 @@ export function businessInfo(d: any) {
   }
 }
 
+// Every accepted way to pay, as one line. Printed or sent on everything the
+// customer or crew sees (agreement, signing page, job ticket, emails) so a
+// customer can switch methods without asking, and every surface reads the same.
+// One definition on purpose — hand-copied versions drift. Square is left off
+// while it is not in use.
+export const ACCEPTED_PAYMENTS_TITLE = 'We accept · Aceptamos:'
+
+export function acceptedPayments(zelleNumber: string): string[] {
+  return [
+    zelleNumber ? `Zelle ${zelleNumber}` : '',
+    'Credit/Debit card · Tarjeta',
+    'Cash · Efectivo',
+  ].filter(Boolean)
+}
+
+/** HTML for emails: escaped, since the Zelle number comes from Settings. */
+export function acceptedPaymentsHtml(zelleNumber: string): string {
+  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  return `<p style="margin:4px 0 12px;font-size:13px;color:#374151;"><strong>${esc(
+    ACCEPTED_PAYMENTS_TITLE,
+  )}</strong> ${acceptedPayments(zelleNumber).map(esc).join(' &nbsp;|&nbsp; ')}</p>`
+}
+
 export async function getBusinessSettings(): Promise<BusinessSettings> {
   const snap = await getDoc(doc(db, 'settings', 'business'))
   const d = snap.exists() ? (snap.data() as any) : {}

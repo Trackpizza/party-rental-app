@@ -7,7 +7,7 @@ import { getWaiver } from '@/lib/waiver'
 import { auth } from '@/lib/firebase/client'
 import { Order, customerName, itemName, paymentMethodLabel } from '@/lib/types'
 import Markdown from '@/components/Markdown'
-import { getBusinessSettings } from '@/lib/settings'
+import { getBusinessSettings, acceptedPayments, ACCEPTED_PAYMENTS_TITLE } from '@/lib/settings'
 
 
 export default function PrintContractPage() {
@@ -100,14 +100,7 @@ export default function PrintContractPage() {
             one method can switch without having to ask. The method they chose is
             still printed with the totals below. */}
         <p className="mt-1 text-sm text-gray-800">
-          <b>We accept · Aceptamos:</b>{' '}
-          {[
-            biz.zelleNumber ? `Zelle ${biz.zelleNumber}` : '',
-            'Credit/Debit card · Tarjeta',
-            'Cash · Efectivo',
-          ]
-            .filter(Boolean)
-            .join('  |  ')}
+          <b>{ACCEPTED_PAYMENTS_TITLE}</b> {acceptedPayments(biz.zelleNumber).join('  |  ')}
         </p>
         <p className="mt-1 text-sm font-semibold">RENTAL ORDER &amp; AGREEMENT</p>
       </div>

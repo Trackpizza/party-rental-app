@@ -6,6 +6,7 @@ import PhotoCapture from './PhotoCapture'
 import Markdown from './Markdown'
 import { formatTime } from '@/lib/orders'
 import { paymentMethodLabel } from '@/lib/types'
+import { acceptedPayments, ACCEPTED_PAYMENTS_TITLE } from '@/lib/settings'
 
 export interface SignFlowData {
   orderId: string
@@ -218,6 +219,10 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
       <header className="text-center">
         <h1 className="text-lg font-bold text-brand">{data.business}</h1>
         <p className="text-sm text-gray-500">Review &amp; sign your rental order</p>
+        <p className="mt-2 text-xs text-gray-600">
+          <strong>{ACCEPTED_PAYMENTS_TITLE}</strong>{' '}
+          {acceptedPayments(data.payment.zelle).join('  |  ')}
+        </p>
       </header>
 
       {/* Order summary */}

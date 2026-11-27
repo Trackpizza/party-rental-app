@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { adminDb } from '@/lib/firebase/admin'
 import { sendMail, isEmailConfigured } from '@/lib/email'
 import { Order, customerName } from '@/lib/types'
+import { businessInfo, acceptedPaymentsHtml } from '@/lib/settings'
 
 export const dynamic = 'force-dynamic'
 
-const business = process.env.NEXT_PUBLIC_BUSINESS_NAME || 'Party Rentals'
 
 function baseUrl(req: NextRequest): string {
   const proto = req.headers.get('x-forwarded-proto') || 'https'
@@ -40,6 +40,12 @@ export async function POST(
     }
     const order = { id: snap.id, ...(snap.data() as Omit<Order, 'id'>) }
 
+    // Name, phone and Zelle from Settings (env as fallback) — same source as the
+    // printed agreement, so the email reads the same as everything else.
+    const bizDoc = await adminDb.collection('settings').doc('business').get()
+    const info = businessInfo(bizDoc.data())
+    const business = info.businessName
+
     const jobUrl = `${baseUrl(req)}/job/${order.id}`
     const who = customerName(order.customer) || 'the event'
     const when = order.event?.eventDate ? ` (${order.event.eventDate})` : ''
@@ -50,6 +56,7 @@ export async function POST(
     const html = `
     <div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#1a1a1a;line-height:1.5;">
       <h1 style="color:#7c2d91;font-size:20px;">${business}</h1>
+      ${acceptedPaymentsHtml(info.zelleNumber)}
       ${noteBlock}
       <p>Delivery job for <strong>${who}</strong>${when}.</p>
       <p>Tap to open the job ticket — address, equipment, and balance to collect:</p>

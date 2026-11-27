@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { adminDb } from '@/lib/firebase/admin'
 import { sendMail, isEmailConfigured } from '@/lib/email'
 import { Order, customerName } from '@/lib/types'
+import { businessInfo, acceptedPaymentsHtml } from '@/lib/settings'
 
 export const dynamic = 'force-dynamic'
 
-const business = process.env.NEXT_PUBLIC_BUSINESS_NAME || 'Party Rentals'
 
 function baseUrl(req: NextRequest): string {
   const proto = req.headers.get('x-forwarded-proto') || 'https'
@@ -33,6 +33,12 @@ export async function POST(
     }
     const order = { id: snap.id, ...(snap.data() as Omit<Order, 'id'>) }
 
+    // Name, phone and Zelle from Settings (env as fallback) — same source as the
+    // printed agreement, so the email reads the same as everything else.
+    const bizDoc = await adminDb.collection('settings').doc('business').get()
+    const info = businessInfo(bizDoc.data())
+    const business = info.businessName
+
     const to = order.customer?.email?.trim()
     if (!to) {
       return NextResponse.json({ error: 'No customer email on file.' }, { status: 400 })
@@ -53,6 +59,7 @@ export async function POST(
     const html = `
     <div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#1a1a1a;line-height:1.5;">
       <h1 style="color:#7c2d91;font-size:20px;">${business}</h1>
+      ${acceptedPaymentsHtml(info.zelleNumber)}
       ${noteBlock}
       <p>${enGreet} &nbsp;/&nbsp; ${esGreet}</p>
       <p>Please review and sign your rental order using the button below.</p>
@@ -62,7 +69,7 @@ export async function POST(
           ✍️ Review &amp; sign &nbsp;·&nbsp; Revisar y firmar
         </a>
       </p>
-      <p style="color:#999;font-size:12px;margin-top:20px;">${business}<br/>${process.env.NEXT_PUBLIC_BUSINESS_PHONE || ''}</p>
+      <p style="color:#999;font-size:12px;margin-top:20px;">${business}<br/>${info.businessPhone}</p>
     </div>`
 
     await sendMail({
