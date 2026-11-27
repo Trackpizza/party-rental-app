@@ -154,12 +154,19 @@ export default function PrintContractPage() {
           )}
           {order.totals.miles != null && <p><b>Miles:</b> {order.totals.miles}</p>}
           {order.event.notes && <p><b>Notes:</b> {order.event.notes}</p>}
-          <p className="mt-1">
-            <b>Payment:</b> {order.paymentMethod || '—'}
-            {order.paymentMethod === 'zelle' && biz.zelleNumber && (
-              <> · <b>Zelle to:</b> {biz.zelleNumber}</>
-            )}
-          </p>
+          {order.paymentMethod && (
+            <p className="mt-1">
+              <b>Payment:</b> <span className="capitalize">{order.paymentMethod}</span>
+            </p>
+          )}
+          {/* Printed on every agreement, not only Zelle-method orders: most
+              orders never have a method set, so gating on it hid the number
+              almost everywhere. */}
+          {biz.zelleNumber && (
+            <p className="mt-1">
+              <b>Pay by Zelle / Pague por Zelle:</b> {biz.zelleNumber}
+            </p>
+          )}
         </div>
         <div className="w-56 text-sm">
           <Row l="Delivery" v={money(t.deliveryFee)} />

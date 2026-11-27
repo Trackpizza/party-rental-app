@@ -59,3 +59,16 @@ body {
     @apply bg-white;
   }
 }
+
+/* Settings cards are read-only until Edit is pressed (LockedSection). Make the
+   locked state visible, so a tap that does nothing doesn't look like a bug. */
+fieldset.settings-lock:disabled input:not([type='checkbox']),
+fieldset.settings-lock:disabled textarea,
+fieldset.settings-lock:disabled select {
+  background-color: #f9fafb;
+  color: #374151;
+  cursor: not-allowed;
+}
+fieldset.settings-lock:disabled input[type='checkbox'] {
+  cursor: not-allowed;
+}

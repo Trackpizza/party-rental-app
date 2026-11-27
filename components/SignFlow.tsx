@@ -178,7 +178,14 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
                 </p>
                 {breakdown && <p className="mt-0.5 text-xs text-amber-700">{breakdown}</p>}
                 <p className="mt-1 text-amber-700">
-                  {data.business} will contact you shortly with payment details.
+                  {data.payment.zelle ? (
+                    <>
+                      Pay by Zelle to <strong>{data.payment.zelle}</strong>, or in cash when we
+                      deliver.
+                    </>
+                  ) : (
+                    <>{data.business} will contact you shortly with payment details.</>
+                  )}
                 </p>
               </div>
             )}

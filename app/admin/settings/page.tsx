@@ -8,6 +8,100 @@ import { getBusinessSettings, saveBusinessSettings, StaffMember } from '@/lib/se
 import MarkdownField from '@/components/MarkdownField'
 import { useToast } from '@/components/Toast'
 
+// Every settings card is read-only until someone presses Edit, so a stray tap
+// or a phone left on this page can't quietly change the business name, Zelle
+// number, tax rate or waiver. Only one card can be open at a time.
+//
+// Defined at module level on purpose: a component declared inside the page
+// would be a new type on every render, remounting its inputs on each keystroke.
+type SectionId =
+  | 'business'
+  | 'calendar'
+  | 'tax'
+  | 'dl'
+  | 'review'
+  | 'square'
+  | 'staff'
+  | 'producer'
+  | 'videoRelease'
+  | 'consent'
+  | 'waiver'
+
+function LockedSection({
+  id,
+  title,
+  aside,
+  editing,
+  saving,
+  onEdit,
+  onSave,
+  onCancel,
+  saveLabel = 'Save',
+  children,
+}: {
+  id: SectionId
+  title: string
+  aside?: React.ReactNode
+  editing: SectionId | null
+  saving: boolean
+  onEdit: (id: SectionId) => void
+  onSave: () => void
+  onCancel: () => void
+  saveLabel?: string
+  children: React.ReactNode
+}) {
+  const open = editing === id
+  const otherOpen = editing !== null && !open
+  return (
+    <section
+      className={`rounded-2xl bg-white p-5 shadow-sm ${open ? 'ring-2 ring-brand/40' : ''}`}
+    >
+      <div className="mb-1 flex items-center justify-between gap-3">
+        <h2 className="font-semibold text-gray-800">{title}</h2>
+        <div className="flex items-center gap-3">
+          {aside}
+          {!open && (
+            <button
+              type="button"
+              onClick={() => onEdit(id)}
+              disabled={otherOpen}
+              title={otherOpen ? 'Save or cancel the card you are editing first' : undefined}
+              className="rounded-lg border border-gray-300 px-3 py-1 text-sm font-medium text-gray-700 hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              ✎ Edit
+            </button>
+          )}
+        </div>
+      </div>
+      {/* A disabled fieldset natively disables every input, textarea, select and
+          button inside it — including "+ Add staff", ✕ and "Reset to default". */}
+      <fieldset disabled={!open} className="settings-lock">
+        {children}
+      </fieldset>
+      {open && (
+        <div className="mt-4 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onSave}
+            disabled={saving}
+            className="rounded-lg bg-brand px-5 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-50"
+          >
+            {saving ? 'Saving…' : saveLabel}
+          </button>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={saving}
+            className="rounded-lg px-3 py-2 text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}
+
 export default function SettingsPage() {
   const { toast } = useToast()
   const [text, setText] = useState('')
@@ -33,6 +127,9 @@ export default function SettingsPage() {
   const [staff, setStaff] = useState<StaffMember[]>([])
   const [bizSaving, setBizSaving] = useState(false)
 
+  // Which card is unlocked for editing, if any.
+  const [editing, setEditing] = useState<SectionId | null>(null)
+
   const [curPw, setCurPw] = useState('')
   const [newPw, setNewPw] = useState('')
   const [confirmPw, setConfirmPw] = useState('')
@@ -56,54 +153,101 @@ export default function SettingsPage() {
     })()
   }, [saving, bizSaving])
 
+  // Pull the saved business settings into the form. Also how Cancel throws away
+  // unsaved edits — it simply reloads what is stored.
+  async function loadBiz() {
+    const b = await getBusinessSettings()
+    setBizName(b.businessName)
+    setBizPhone(b.businessPhone)
+    setBizAddress(b.businessAddress)
+    setZelleNumber(b.zelleNumber)
+    setCalendarId(b.calendarId)
+    setCalendarSync(b.calendarSync)
+    setCalendarTimeZone(b.calendarTimeZone)
+    setReviewUrl(b.googleReviewUrl)
+    setTaxRate(b.taxRate ? String(b.taxRate) : '')
+    setRequireDl(b.requireDl)
+    setSquareAutoLinks(b.squareAutoLinks)
+    setProducerEmails(b.producerEmails)
+    setVideoRelease(b.videoReleaseText)
+    setConsentText(b.mediaConsentText)
+    setStaff(b.staff)
+  }
+
+  async function loadWaiver() {
+    const w = await getWaiver()
+    setText(w.text)
+    setVersion(w.version)
+    setLoading(false)
+  }
+
   useEffect(() => {
-    getWaiver().then((w) => {
-      setText(w.text)
-      setVersion(w.version)
-      setLoading(false)
-    })
-    getBusinessSettings().then((b) => {
-      setBizName(b.businessName)
-      setBizPhone(b.businessPhone)
-      setBizAddress(b.businessAddress)
-      setZelleNumber(b.zelleNumber)
-      setCalendarId(b.calendarId)
-      setCalendarSync(b.calendarSync)
-      setCalendarTimeZone(b.calendarTimeZone)
-      setReviewUrl(b.googleReviewUrl)
-      setTaxRate(b.taxRate ? String(b.taxRate) : '')
-      setRequireDl(b.requireDl)
-      setSquareAutoLinks(b.squareAutoLinks)
-      setProducerEmails(b.producerEmails)
-      setVideoRelease(b.videoReleaseText)
-      setConsentText(b.mediaConsentText)
-      setStaff(b.staff)
-    })
+    loadWaiver()
+    loadBiz()
   }, [])
 
   async function saveBiz() {
     setBizSaving(true)
-    await saveBusinessSettings({
-      businessName: bizName.trim(),
-      businessPhone: bizPhone.trim(),
-      businessAddress: bizAddress.trim(),
-      zelleNumber: zelleNumber.trim(),
-      calendarId: calendarId.trim(),
-      calendarSync,
-      calendarTimeZone: calendarTimeZone.trim() || 'America/Los_Angeles',
-      googleReviewUrl: reviewUrl.trim(),
-      taxRate: parseFloat(taxRate) || 0,
-      requireDl,
-      squareAutoLinks,
-      producerEmails: producerEmails.map((e) => e.trim()).filter(Boolean),
-      videoReleaseText: videoRelease,
-      mediaConsentText: consentText,
-      staff: staff
-        .map((s) => ({ name: s.name.trim(), email: s.email.trim(), phone: (s.phone || '').trim() }))
-        .filter((s) => s.name || s.email || s.phone),
-    })
-    setBizSaving(false)
-    toast('Settings saved')
+    try {
+      await saveBusinessSettings({
+        businessName: bizName.trim(),
+        businessPhone: bizPhone.trim(),
+        businessAddress: bizAddress.trim(),
+        zelleNumber: zelleNumber.trim(),
+        calendarId: calendarId.trim(),
+        calendarSync,
+        calendarTimeZone: calendarTimeZone.trim() || 'America/Los_Angeles',
+        googleReviewUrl: reviewUrl.trim(),
+        taxRate: parseFloat(taxRate) || 0,
+        requireDl,
+        squareAutoLinks,
+        producerEmails: producerEmails.map((e) => e.trim()).filter(Boolean),
+        videoReleaseText: videoRelease,
+        mediaConsentText: consentText,
+        staff: staff
+          .map((s) => ({ name: s.name.trim(), email: s.email.trim(), phone: (s.phone || '').trim() }))
+          .filter((s) => s.name || s.email || s.phone),
+      })
+      setEditing(null) // lock again only once it is actually saved
+      toast('Settings saved')
+    } catch (e: any) {
+      toast(e?.message || 'Could not save settings.', 'error') // stays open so nothing is lost
+    } finally {
+      setBizSaving(false)
+    }
+  }
+
+  async function saveWaiverSection() {
+    setSaving(true)
+    try {
+      await saveWaiver(text)
+      const w = await getWaiver()
+      setVersion(w.version)
+      setEditing(null)
+      toast('Waiver saved')
+    } catch (e: any) {
+      toast(e?.message || 'Could not save the waiver.', 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function cancelEdit() {
+    const was = editing
+    setEditing(null)
+    if (was === 'waiver') await loadWaiver()
+    else await loadBiz()
+  }
+
+  function switchTab(tab: Tab) {
+    if (tab === activeTab) return
+    // An open card on a hidden tab would block every other Edit button with no
+    // visible reason, so leaving the tab ends the edit.
+    if (editing) {
+      if (!window.confirm('Discard the changes you have not saved?')) return
+      cancelEdit()
+    }
+    setActiveTab(tab)
   }
 
   async function changePassword() {
@@ -142,37 +286,28 @@ export default function SettingsPage() {
     }
   }
 
-  async function handleSave() {
-    setSaving(true)
-    await saveWaiver(text)
-    const w = await getWaiver()
-    setVersion(w.version)
-    setSaving(false)
-    toast('Waiver saved')
+  // Shared props for every business-settings card.
+  const biz = {
+    editing,
+    saving: bizSaving,
+    onEdit: setEditing,
+    onSave: saveBiz,
+    onCancel: cancelEdit,
   }
-
-  const SaveBar = () => (
-    <div className="mt-4">
-      <button
-        onClick={saveBiz}
-        disabled={bizSaving}
-        className="rounded-lg bg-brand px-5 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-50"
-      >
-        {bizSaving ? 'Saving…' : 'Save'}
-      </button>
-    </div>
-  )
 
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">Settings</h1>
+      <p className="-mt-2 text-sm text-gray-500">
+        Settings are locked. Press <strong>✎ Edit</strong> on a card to change it, then Save.
+      </p>
 
       {/* Tab bar */}
       <div className="flex flex-wrap gap-1 rounded-xl bg-gray-100 p-1">
         {TABS.map((tab) => (
           <button
             key={tab}
-            onClick={() => setActiveTab(tab)}
+            onClick={() => switchTab(tab)}
             className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
               activeTab === tab
                 ? 'bg-white text-gray-900 shadow-sm'
@@ -187,12 +322,10 @@ export default function SettingsPage() {
       {/* General */}
       {activeTab === 'General' && (
         <div className="space-y-4">
-          <section className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="mb-1 font-semibold text-gray-800">Business info</h2>
+          <LockedSection id="business" title="Business info" {...biz}>
             <p className="mb-3 text-sm text-gray-500">
-              Printed at the top of every rental agreement, and shown to customers on
-              the signing page. The Zelle number appears on the agreement when the
-              order is set to pay by Zelle.
+              Printed at the top of every rental agreement and shown to customers on the
+              signing page. The Zelle number is printed on every agreement.
             </p>
             <div className="grid max-w-xl gap-3">
               <label className="text-sm font-medium text-gray-700">
@@ -236,11 +369,9 @@ export default function SettingsPage() {
                 />
               </label>
             </div>
-            <SaveBar />
-          </section>
+          </LockedSection>
 
-          <section className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="mb-1 font-semibold text-gray-800">Google Calendar</h2>
+          <LockedSection id="calendar" title="Google Calendar" {...biz}>
             <p className="mb-3 text-sm text-gray-500">
               Writes a Delivery and a Pickup event for every order onto one Google
               Calendar, so jobs appear in your normal Calendar app. Give the crew
@@ -287,9 +418,9 @@ export default function SettingsPage() {
               <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
                 <p className="text-xs font-medium text-gray-600">
                   Share your calendar with this address, with{' '}
-                  <strong>Make changes to events</strong>:
+                  <strong>Make changes and see all event details</strong>:
                 </p>
-                <p className="mt-1 break-all font-mono text-xs text-gray-800">
+                <p className="mt-1 select-all break-all font-mono text-xs text-gray-800">
                   {calStatus.serviceAccount}
                 </p>
                 {calStatus.access === 'ok' && (
@@ -312,16 +443,13 @@ export default function SettingsPage() {
                 )}
               </div>
             )}
+          </LockedSection>
 
-            <SaveBar />
-          </section>
-
-          <section className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="mb-1 font-semibold text-gray-800">Sales tax rate</h2>
+          <LockedSection id="tax" title="Sales tax rate" {...biz}>
             <p className="mb-3 text-sm text-gray-500">
               Auto-calculated on each order (e.g. 9.5 for North Hollywood). You can still override per order.
             </p>
-            <div className="flex items-center rounded-lg border border-gray-300 px-3 w-fit">
+            <div className="flex w-fit items-center rounded-lg border border-gray-300 px-3">
               <input
                 type="number"
                 min="0"
@@ -333,11 +461,9 @@ export default function SettingsPage() {
               />
               <span className="text-gray-400">%</span>
             </div>
-            <SaveBar />
-          </section>
+          </LockedSection>
 
-          <section className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="mb-1 font-semibold text-gray-800">Driver&apos;s license</h2>
+          <LockedSection id="dl" title="Driver's license" {...biz}>
             <label className="mb-3 flex items-center gap-2 text-sm text-gray-700">
               <input
                 type="checkbox"
@@ -346,14 +472,12 @@ export default function SettingsPage() {
               />
               Require a driver&apos;s license photo before the customer can sign
             </label>
-            <p className="mb-3 text-sm text-gray-500">
+            <p className="text-sm text-gray-500">
               License photos are automatically deleted <strong>30 days after the event</strong>.
             </p>
-            <SaveBar />
-          </section>
+          </LockedSection>
 
-          <section className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="mb-1 font-semibold text-gray-800">Google review link</h2>
+          <LockedSection id="review" title="Google review link" {...biz}>
             <p className="mb-3 text-sm text-gray-500">
               Paste your Google review URL (Business Profile → Ask for reviews). Powers the review button on the customer photo page.
             </p>
@@ -364,15 +488,13 @@ export default function SettingsPage() {
               onChange={(e) => setReviewUrl(e.target.value)}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-brand focus:outline-none"
             />
-            <SaveBar />
-          </section>
+          </LockedSection>
         </div>
       )}
 
       {/* Payments */}
       {activeTab === 'Payments' && (
-        <section className="rounded-2xl bg-white p-5 shadow-sm">
-          <h2 className="mb-1 font-semibold text-gray-800">Square payments</h2>
+        <LockedSection id="square" title="Square payments" {...biz}>
           <label className="mb-3 flex items-center gap-2 text-sm text-gray-700">
             <input
               type="checkbox"
@@ -381,19 +503,17 @@ export default function SettingsPage() {
             />
             Auto-generate Square payment links (deposit &amp; balance)
           </label>
-          <p className="mb-3 text-sm text-gray-500">
+          <p className="text-sm text-gray-500">
             <strong>Off</strong> (manual): paste your own Square link and mark paid by hand.{' '}
             <strong>On</strong>: the order page gets &ldquo;Create deposit link&rdquo; / &ldquo;Collect&rdquo; buttons that build the link for you and mark it paid automatically. You can switch anytime.
           </p>
-          <SaveBar />
-        </section>
+        </LockedSection>
       )}
 
       {/* Staff & Crew */}
       {activeTab === 'Staff & Crew' && (
         <div className="space-y-4">
-          <section className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="mb-1 font-semibold text-gray-800">Team members</h2>
+          <LockedSection id="staff" title="Team members" {...biz}>
             <p className="mb-3 text-sm text-gray-500">
               Add crew so you can send job tickets and setup-photo links from a dropdown instead of typing each time.
             </p>
@@ -426,30 +546,34 @@ export default function SettingsPage() {
                     }
                     className="min-w-[140px] flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand focus:outline-none"
                   />
-                  <button
-                    onClick={() => setStaff(staff.filter((_, j) => j !== i))}
-                    className="px-2 text-gray-300 hover:text-red-500"
-                    aria-label="Remove staff"
-                  >
-                    ✕
-                  </button>
+                  {editing === 'staff' && (
+                    <button
+                      type="button"
+                      onClick={() => setStaff(staff.filter((_, j) => j !== i))}
+                      className="px-2 text-gray-300 hover:text-red-500"
+                      aria-label="Remove staff"
+                    >
+                      ✕
+                    </button>
+                  )}
                 </div>
               ))}
               {staff.length === 0 && <p className="text-sm text-gray-400">No team members yet.</p>}
             </div>
-            <div className="mt-3 flex items-center gap-4">
-              <button
-                onClick={() => setStaff([...staff, { name: '', email: '', phone: '' }])}
-                className="text-sm font-semibold text-brand hover:underline"
-              >
-                + Add staff
-              </button>
-            </div>
-            <SaveBar />
-          </section>
+            {editing === 'staff' && (
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={() => setStaff([...staff, { name: '', email: '', phone: '' }])}
+                  className="text-sm font-semibold text-brand hover:underline"
+                >
+                  + Add staff
+                </button>
+              </div>
+            )}
+          </LockedSection>
 
-          <section className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="mb-1 font-semibold text-gray-800">Producer email (content)</h2>
+          <LockedSection id="producer" title="Producer email (content)" {...biz}>
             <p className="mb-3 text-sm text-gray-500">
               Where &ldquo;Send to producer&rdquo; emails go — setup photos + videos for social content editing.
             </p>
@@ -465,60 +589,67 @@ export default function SettingsPage() {
                     }
                     className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 focus:border-brand focus:outline-none"
                   />
-                  <button
-                    onClick={() => setProducerEmails(producerEmails.filter((_, j) => j !== i))}
-                    className="px-2 text-gray-300 hover:text-red-500"
-                    aria-label="Remove producer"
-                  >
-                    ✕
-                  </button>
+                  {editing === 'producer' && (
+                    <button
+                      type="button"
+                      onClick={() => setProducerEmails(producerEmails.filter((_, j) => j !== i))}
+                      className="px-2 text-gray-300 hover:text-red-500"
+                      aria-label="Remove producer"
+                    >
+                      ✕
+                    </button>
+                  )}
                 </div>
               ))}
               {producerEmails.length === 0 && <p className="text-sm text-gray-400">No content producers yet.</p>}
             </div>
-            <div className="mt-3">
-              <button
-                onClick={() => setProducerEmails([...producerEmails, ''])}
-                className="text-sm font-semibold text-brand hover:underline"
-              >
-                + Add producer
-              </button>
-            </div>
-            <SaveBar />
-          </section>
+            {editing === 'producer' && (
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={() => setProducerEmails([...producerEmails, ''])}
+                  className="text-sm font-semibold text-brand hover:underline"
+                >
+                  + Add producer
+                </button>
+              </div>
+            )}
+          </LockedSection>
         </div>
       )}
 
       {/* Media & Consent */}
       {activeTab === 'Media & Consent' && (
         <div className="space-y-4">
-          <section className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="mb-1 font-semibold text-gray-800">Video release text</h2>
+          <LockedSection id="videoRelease" title="Video release text" {...biz}>
             <p className="mb-3 text-sm text-gray-500">
               The customer checks a box agreeing to this before recording a video testimonial for social use.
             </p>
             <MarkdownField value={videoRelease} onChange={setVideoRelease} rows={4} />
-            <SaveBar />
-          </section>
+          </LockedSection>
 
-          <section className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="mb-1 font-semibold text-gray-800">Photo/video consent (signing)</h2>
+          <LockedSection id="consent" title="Photo/video consent (signing)" {...biz}>
             <p className="mb-3 text-sm text-gray-500">
               Optional checkbox shown when the customer signs — permission to take setup photos &amp; a walkthrough video for social media. Doesn&apos;t block signing. Supports Markdown.
             </p>
             <MarkdownField value={consentText} onChange={setConsentText} rows={6} />
-            <SaveBar />
-          </section>
+          </LockedSection>
         </div>
       )}
 
       {/* Waiver */}
       {activeTab === 'Waiver' && (
-        <section className="rounded-2xl bg-white p-5 shadow-sm">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold text-gray-800">Waiver text</h2>
-            <span className="text-xs text-gray-400">version: {version || '—'}</span>
-          </div>
+        <LockedSection
+          id="waiver"
+          title="Waiver text"
+          aside={<span className="text-xs text-gray-400">version: {version || '—'}</span>}
+          editing={editing}
+          saving={saving}
+          onEdit={setEditing}
+          onSave={saveWaiverSection}
+          onCancel={cancelEdit}
+          saveLabel="Save waiver"
+        >
           <p className="mb-3 text-sm text-gray-500">
             What customers read and agree to before signing. Editing bumps the version; previously signed orders keep the exact text they agreed to.
           </p>
@@ -527,27 +658,21 @@ export default function SettingsPage() {
           ) : (
             <>
               <MarkdownField value={text} onChange={setText} rows={18} mono />
-              <div className="mt-3 flex items-center gap-3">
+              {editing === 'waiver' && (
                 <button
-                  onClick={handleSave}
-                  disabled={saving}
-                  className="rounded-lg bg-brand px-5 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-50"
-                >
-                  {saving ? 'Saving…' : 'Save waiver'}
-                </button>
-                <button
+                  type="button"
                   onClick={() => setText(DEFAULT_WAIVER)}
-                  className="text-sm text-gray-400 hover:text-gray-600"
+                  className="mt-2 text-sm text-gray-400 hover:text-gray-600"
                 >
                   Reset to default
                 </button>
-              </div>
+              )}
             </>
           )}
-        </section>
+        </LockedSection>
       )}
 
-      {/* Account */}
+      {/* Account — not locked: changing the password already demands the current one. */}
       {activeTab === 'Account' && (
         <section className="rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="mb-1 font-semibold text-gray-800">Change password</h2>
