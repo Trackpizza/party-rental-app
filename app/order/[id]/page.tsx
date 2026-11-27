@@ -98,6 +98,7 @@ export default async function OrderSignPage({
       total: order.totals.total,
       deposit: order.totals.deposit,
       balance: order.totals.balance,
+      securityDeposit: order.securityDeposit && order.securityDeposit > 0 ? order.securityDeposit : null,
     },
     event: {
       eventDate: order.event.eventDate,

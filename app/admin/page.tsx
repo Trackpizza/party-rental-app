@@ -24,7 +24,7 @@ const FILTERS: { key: string; label: string; statuses?: OrderStatus[] }[] = [
   { key: 'draft', label: 'Draft', statuses: ['draft'] },
   { key: 'sent', label: 'Sent', statuses: ['sent'] },
   { key: 'signed', label: 'Signed', statuses: ['signed'] },
-  { key: 'deposit', label: 'Deposit Paid', statuses: ['deposit_paid', 'confirmed'] },
+  { key: 'deposit', label: 'Down Payment Paid', statuses: ['deposit_paid', 'confirmed'] },
   { key: 'delivered', label: 'Delivered', statuses: ['delivered'] },
   { key: 'picked_up', label: 'Picked Up', statuses: ['picked_up'] },
   { key: 'balance', label: 'Balance Paid', statuses: ['balance_paid'] },

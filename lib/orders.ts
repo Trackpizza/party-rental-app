@@ -109,6 +109,8 @@ export function buildEmptyOrder(): OrderDraft {
       balance: null,
       miles: null,
     },
+    securityDeposit: null,
+    securityDepositReturnedAt: null,
     referralSource: '',
     referralOtherDetail: '',
     referralComment: '',
@@ -240,6 +242,26 @@ export function amountOwed(o: Order): number {
   const balance = o.totals.balance != null ? o.totals.balance : Math.max(0, total - deposit)
   const paid = (o.depositPaid ? deposit : 0) + (o.balancePaid ? balance : 0)
   return Math.max(0, Math.round((total - paid) * 100) / 100)
+}
+
+// The refundable security deposit, or 0. Kept separate from amountOwed on
+// purpose: amountOwed is rental money (it sizes Square links), whereas this is
+// held and handed back.
+export function securityDepositOf(o: { securityDeposit?: number | null }): number {
+  return o.securityDeposit && o.securityDeposit > 0 ? o.securityDeposit : 0
+}
+
+// Security deposit still to be collected. It's taken up front with the down
+// payment, so it counts as collected once the down payment — or the whole
+// rental — is marked paid.
+export function securityDepositDue(o: Order): number {
+  if (o.depositPaid || o.balancePaid) return 0
+  return securityDepositOf(o)
+}
+
+// What the customer pays at signing: down payment plus the refundable deposit.
+export function dueUpFront(o: { totals: Totals; securityDeposit?: number | null }): number {
+  return r2((o.totals.deposit || 0) + securityDepositOf(o))
 }
 
 export function deriveStatus(o: Order): Order['status'] {

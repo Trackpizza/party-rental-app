@@ -47,8 +47,9 @@ Each catalog row has: **Qty**, variation **checkboxes**, **$ Amount**, and a **N
 
 ### Totals (right side)
 - [ ] **Delivery** → **Subtotal** (items + delivery) → **Tax** (auto from your rate, or override) → **Total**.
-- [ ] **Deposit** — defaults to **50%**, override if needed.
-- [ ] **Balance** — auto (total − deposit).
+- [ ] **Down payment** — defaults to **50%**, override if needed.
+- [ ] **Balance** — auto (total − down payment).
+- [ ] **Security deposit** — refundable damage deposit, if you take one. Enter it here, **not** as an "Other" item — items get taxed and count as rental. It's collected with the down payment and shows as **Due at signing**. After pickup, press **Mark security deposit returned** on the order.
 
 ### Driver's license
 - [ ] Snap or upload the customer's **DL photo** (auto-deletes 30 days after the event).

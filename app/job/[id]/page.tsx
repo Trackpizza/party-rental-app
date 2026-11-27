@@ -1,7 +1,7 @@
 import { headers } from 'next/headers'
 import { adminDb } from '@/lib/firebase/admin'
 import { Order, customerName, itemName } from '@/lib/types'
-import { formatTime, fullAddress, mapsHref, money, amountOwed } from '@/lib/orders'
+import { formatTime, fullAddress, mapsHref, money, amountOwed, securityDepositOf, securityDepositDue } from '@/lib/orders'
 import { isSquareConfigured } from '@/lib/square'
 import CrewCollect from '@/components/CrewCollect'
 
@@ -31,6 +31,11 @@ export default async function JobPage({ params }: { params: { id: string } }) {
     (i) => i.qty || i.amount || (i.options && i.options.length) || i.description || i.note,
   )
   const owed = amountOwed(order)
+  // The refundable security deposit is collected with the down payment; if
+  // nothing has been paid yet, the crew collects it along with the rental.
+  const secDue = securityDepositDue(order)
+  const sec = securityDepositOf(order)
+  const collect = Math.round((owed + secDue) * 100) / 100
   const settingsSnap = await adminDb.collection('settings').doc('business').get()
   const squareAuto = settingsSnap.exists && settingsSnap.data()?.squareAutoLinks === true
   const squareReady = isSquareConfigured() && squareAuto
@@ -48,7 +53,7 @@ export default async function JobPage({ params }: { params: { id: string } }) {
   const adminUrl = host ? `${proto}://${host}/admin/orders/${order.id}` : ''
   const who = customerName(order.customer) || 'the customer'
   const paidMsg =
-    `Payment collected for ${who} — ${money(owed)}.` +
+    `Payment collected for ${who} — ${money(collect)}.` +
     (adminUrl ? ` Mark paid: ${adminUrl}` : '')
   const paidSmsHref = `sms:${ownerTel}?body=${encodeURIComponent(paidMsg)}`
 
@@ -152,10 +157,23 @@ export default async function JobPage({ params }: { params: { id: string } }) {
           )}
         </section>
 
+        {sec > 0 && (
+          <div className="mt-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+            <p className="font-semibold">
+              Refundable security deposit: {money(sec)} · Depósito reembolsable
+            </p>
+            <p className="mt-1">
+              {order.securityDepositReturnedAt
+                ? '✓ Already returned to the customer · Ya se regresó'
+                : 'Returned to the customer after pickup, once the equipment is checked · Se regresa después de recoger y revisar el equipo.'}
+            </p>
+          </div>
+        )}
+
         {/* Money to collect */}
         <section className="mt-3 rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="mb-2 font-semibold text-gray-800">Payment · Pago</h2>
-          {order.balancePaid || owed <= 0 ? (
+          {collect <= 0 ? (
             <p className="text-sm font-medium text-green-700">
               ✓ Paid in full — nothing to collect · Pagado
             </p>
@@ -163,9 +181,15 @@ export default async function JobPage({ params }: { params: { id: string } }) {
             <>
               <p className="text-gray-700">
                 Collect on delivery · Cobrar a la entrega:{' '}
-                <span className="text-lg font-bold text-gray-900">{money(owed)}</span>
-                {!order.depositPaid && (
-                  <span className="block text-xs text-gray-400">Full amount — no deposit paid · Monto total</span>
+                <span className="text-lg font-bold text-gray-900">{money(collect)}</span>
+                {secDue > 0 ? (
+                  <span className="block text-xs text-gray-500">
+                    Rental {money(owed)} + refundable security deposit {money(secDue)} · Renta + depósito
+                  </span>
+                ) : (
+                  !order.depositPaid && (
+                    <span className="block text-xs text-gray-400">Full amount — no down payment paid · Monto total</span>
+                  )
                 )}
               </p>
 

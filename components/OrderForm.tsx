@@ -12,6 +12,8 @@ import {
   newOtherItem,
   isOtherItem,
   DL_RETENTION_DAYS,
+  securityDepositOf,
+  dueUpFront,
 } from '@/lib/orders'
 import { getBusinessSettings } from '@/lib/settings'
 import { syncOrderCalendar } from '@/lib/calendarClient'
@@ -1093,7 +1095,7 @@ export default function OrderForm({
           <Row label="Total" value={money(t.total)} bold />
           <div className="flex items-center justify-between">
             <span className="text-gray-600">
-              Deposit{' '}
+              Down payment{' '}
               <span className="text-xs text-gray-400">
                 {depositManual ? '(manual)' : '(50% auto)'}
               </span>
@@ -1111,6 +1113,33 @@ export default function OrderForm({
             </div>
           </div>
           <Row label="Balance" value={money(t.balance)} />
+
+          {/* Refundable security deposit — kept out of the line items so it is
+              never taxed and never counted as rental income. */}
+          <div className="mt-2 flex items-center justify-between border-t border-gray-100 pt-3">
+            <span className="text-gray-600">
+              Security deposit{' '}
+              <span className="text-xs text-gray-400">(refundable, not taxed)</span>
+            </span>
+            <div className="flex items-center rounded-lg border border-gray-300 px-2">
+              <span className="text-gray-400">$</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={draft.securityDeposit ?? ''}
+                onChange={(e) => {
+                  const v = num(e.target.value)
+                  patch((d) => ({ ...d, securityDeposit: v }))
+                }}
+                placeholder="0"
+                className="w-24 px-1 py-1.5 text-right focus:outline-none"
+              />
+            </div>
+          </div>
+          {securityDepositOf(draft) > 0 && (
+            <Row label="Due at signing (down payment + deposit)" value={money(dueUpFront(draft))} bold />
+          )}
         </div>
       </section>
 

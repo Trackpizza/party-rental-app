@@ -18,7 +18,12 @@ export interface SignFlowData {
     amount: number | null
     note?: string
   }[]
-  totals: { total: number | null; deposit: number | null; balance: number | null }
+  totals: {
+    total: number | null
+    deposit: number | null // down payment
+    balance: number | null
+    securityDeposit?: number | null // refundable, paid with the down payment
+  }
   event: {
     eventDate: string
     deliveryTime: string
@@ -113,10 +118,16 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
   // before the link went out) we still owe the customer an answer about the
   // deposit rather than silence.
   const dep = data.totals.deposit
+  const sec = data.totals.securityDeposit && data.totals.securityDeposit > 0 ? data.totals.securityDeposit : 0
+  // Paid at signing: the down payment plus the refundable security deposit.
+  const payNow = Math.round(((dep || 0) + sec) * 100) / 100
+  const breakdown = sec
+    ? `Down payment ${money(dep)} + refundable security deposit ${money(sec)}`
+    : ''
   const showZelle = data.payment.method === 'zelle' && !!data.payment.zelle && dep != null
   const showSquare = data.payment.method === 'square' && !!data.payment.squareLink && dep != null
   const showCash = data.payment.method === 'cash' && dep != null
-  const showDepositFallback = !showZelle && !showSquare && !showCash && dep != null && dep > 0
+  const showDepositFallback = !showZelle && !showSquare && !showCash && payNow > 0
 
   if (done) {
     return (
@@ -133,8 +144,9 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
             {data.payment.method === 'zelle' && data.payment.zelle && data.totals.deposit != null && (
               <div className="rounded-xl bg-amber-50 p-4">
                 <p className="font-semibold text-amber-800">
-                  Pay your deposit · {money(data.totals.deposit)}
+                  Pay at signing · {money(payNow)}
                 </p>
+                {breakdown && <p className="mt-0.5 text-xs text-amber-700">{breakdown}</p>}
                 <p className="mt-1 text-amber-700">
                   Send via Zelle to <strong>{data.payment.zelle}</strong>
                 </p>
@@ -147,22 +159,24 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
                 rel="noreferrer"
                 className="block rounded-xl bg-brand py-3 text-center font-semibold text-white hover:opacity-90"
               >
-                Pay Deposit ({money(data.totals.deposit)}) →
+                Pay Down Payment ({money(data.totals.deposit)}) →
               </a>
             )}
             {data.payment.method === 'cash' && data.totals.deposit != null && (
               <div className="rounded-xl bg-gray-50 p-4">
-                <p className="font-semibold text-gray-700">Deposit due at delivery</p>
+                <p className="font-semibold text-gray-700">Due when we arrive</p>
                 <p className="mt-1 text-gray-600">
-                  Cash deposit of <strong>{money(data.totals.deposit)}</strong> is due when we arrive.
+                  Cash payment of <strong>{money(payNow)}</strong> is due when we arrive.
                 </p>
+                {breakdown && <p className="mt-0.5 text-xs text-gray-500">{breakdown}</p>}
               </div>
             )}
             {showDepositFallback && (
               <div className="rounded-xl bg-amber-50 p-4">
                 <p className="font-semibold text-amber-800">
-                  Deposit due · {money(dep)}
+                  Due at signing · {money(payNow)}
                 </p>
+                {breakdown && <p className="mt-0.5 text-xs text-amber-700">{breakdown}</p>}
                 <p className="mt-1 text-amber-700">
                   {data.business} will contact you shortly with payment details.
                 </p>
@@ -217,17 +231,34 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
             <span>{money(data.totals.total)}</span>
           </div>
           <div className="flex justify-between text-gray-600">
-            <span>Deposit (50%)</span>
+            <span>Down payment</span>
             <span>{money(data.totals.deposit)}</span>
           </div>
           <div className="flex justify-between text-gray-600">
             <span>Balance</span>
             <span>{money(data.totals.balance)}</span>
           </div>
+          {sec > 0 && (
+            <>
+              <div className="flex justify-between border-t border-gray-100 pt-1 text-gray-600">
+                <span>
+                  Security deposit <span className="text-xs text-gray-400">(refundable)</span>
+                </span>
+                <span>{money(sec)}</span>
+              </div>
+              <p className="text-xs text-gray-400">
+                Returned after we pick up the equipment · Se regresa después de recoger el equipo.
+              </p>
+              <div className="flex justify-between font-semibold">
+                <span>Due at signing</span>
+                <span>{money(payNow)}</span>
+              </div>
+            </>
+          )}
         </div>
         {data.payment.method === 'zelle' && data.payment.zelle && (
           <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-            Deposit by Zelle to <strong>{data.payment.zelle}</strong> ({money(data.totals.deposit)})
+            Pay by Zelle to <strong>{data.payment.zelle}</strong> ({money(payNow)})
           </p>
         )}
         {data.payment.method === 'square' && data.payment.squareLink && (
@@ -237,7 +268,7 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
             rel="noreferrer"
             className="mt-3 block rounded-lg bg-brand py-2.5 text-center font-semibold text-white"
           >
-            Pay Deposit ({money(data.totals.deposit)})
+            Pay Down Payment ({money(data.totals.deposit)})
           </a>
         )}
       </section>

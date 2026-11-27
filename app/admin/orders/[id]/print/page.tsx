@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
-import { getOrder, updateOrder, money, formatTime } from '@/lib/orders'
+import { getOrder, updateOrder, money, formatTime, securityDepositOf, dueUpFront } from '@/lib/orders'
 import { getWaiver } from '@/lib/waiver'
 import { auth } from '@/lib/firebase/client'
 import { Order, customerName, itemName } from '@/lib/types'
@@ -166,8 +166,17 @@ export default function PrintContractPage() {
           <Row l="Subtotal" v={money(t.subtotal)} />
           <Row l="Tax" v={money(t.tax)} />
           <Row l="Total" v={money(t.total)} bold />
-          <Row l="Deposit" v={money(t.deposit)} />
+          <Row l="Down payment / Anticipo" v={money(t.deposit)} />
           <Row l="Balance" v={money(t.balance)} />
+          {securityDepositOf(order) > 0 && (
+            <div className="mt-2 border-t border-gray-300 pt-1">
+              <Row l="Security deposit (refundable)" v={money(securityDepositOf(order))} />
+              <p className="text-[10px] leading-tight text-gray-500">
+                Depósito reembolsable — se regresa después de recoger el equipo
+              </p>
+              <Row l="Due at signing" v={money(dueUpFront(order))} bold />
+            </div>
+          )}
         </div>
       </div>
 

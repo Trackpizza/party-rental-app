@@ -73,8 +73,11 @@ export function buildReceiptHtml(order: Order, business: string, note?: string):
       <tr><td style="color:#555;">Subtotal</td><td style="text-align:right;">${money(order.totals.subtotal)}</td></tr>
       <tr><td style="color:#555;">Tax</td><td style="text-align:right;">${money(order.totals.tax)}</td></tr>
       <tr><td style="font-weight:bold;padding-top:6px;">Total</td><td style="text-align:right;font-weight:bold;padding-top:6px;">${money(order.totals.total)}</td></tr>
-      <tr><td style="color:#555;">Deposit paid${order.depositPaidAt ? ` (${fmtDate(order.depositPaidAt)})` : ''}</td><td style="text-align:right;">${money(order.totals.deposit)}</td></tr>
+      <tr><td style="color:#555;">Down payment paid${order.depositPaidAt ? ` (${fmtDate(order.depositPaidAt)})` : ''}</td><td style="text-align:right;">${money(order.totals.deposit)}</td></tr>
       <tr><td style="color:#555;">Balance paid${order.balancePaidAt ? ` (${fmtDate(order.balancePaidAt)})` : ''}</td><td style="text-align:right;">${money(order.totals.balance)}</td></tr>
+      ${order.securityDeposit && order.securityDeposit > 0
+        ? `<tr><td style="color:#555;padding-top:8px;">Security deposit (refundable)${order.securityDepositReturnedAt ? ` — returned ${fmtDate(order.securityDepositReturnedAt)}` : ''}</td><td style="text-align:right;padding-top:8px;">${money(order.securityDeposit)}</td></tr>`
+        : ''}
     </table>
 
     <p style="margin-top:20px;padding:12px;background:#f0fdf4;border-radius:8px;color:#15803d;text-align:center;font-weight:bold;">

@@ -19,8 +19,8 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   draft: 'Draft',
   sent: 'Sent',
   signed: 'Signed',
-  deposit_paid: 'Deposit Paid',
-  confirmed: 'Deposit Paid',
+  deposit_paid: 'Down Payment Paid',
+  confirmed: 'Down Payment Paid',
   delivered: 'Delivered',
   picked_up: 'Picked Up',
   balance_paid: 'Balance Paid',
@@ -149,6 +149,9 @@ export interface Totals {
   deliveryFee: number | null
   tax: number | null
   total: number | null
+  // Down payment toward the rental total (auto 50%). Shown to people as "Down
+  // payment"; the field keeps its original name because Square links, the
+  // webhook and order statuses all key off it.
   deposit: number | null
   balance: number | null
   miles: number | null
@@ -165,6 +168,13 @@ export interface Order {
   event: EventInfo
   items: LineItem[]
   totals: Totals
+
+  // Refundable security (damage) deposit. Deliberately NOT a line item and NOT
+  // part of totals: it isn't rental income, must never be taxed, and comes back
+  // to the customer. It's collected up front together with the down payment, so
+  // marking the down payment paid counts it as collected.
+  securityDeposit?: number | null
+  securityDepositReturnedAt?: string | null
 
   // marketing / lead source — "how did they hear about us?"
   referralSource: string       // one of REFERRAL_SOURCES, or '' if unset

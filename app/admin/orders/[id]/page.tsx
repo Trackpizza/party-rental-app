@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { doc, onSnapshot } from 'firebase/firestore'
 import { db } from '@/lib/firebase/client'
 import { Order, STATUS_LABELS, customerName, itemName } from '@/lib/types'
-import { money, applyOrderAction, updateOrder, customerLink, formatTime, fullAddress, mapsHref, amountOwed, buildEmptyOrder, calendarKey } from '@/lib/orders'
+import { money, applyOrderAction, updateOrder, customerLink, formatTime, fullAddress, mapsHref, amountOwed, buildEmptyOrder, calendarKey, securityDepositOf, dueUpFront } from '@/lib/orders'
 import type { OrderDraft } from '@/lib/orders'
 import OwnerDLPhotos from '@/components/OwnerDLPhotos'
 import OwnerCrewPhotos from '@/components/OwnerCrewPhotos'
@@ -197,6 +197,7 @@ export default function OrderDetailPage() {
       totals: { ...order.totals },
       paymentMethod: order.paymentMethod,
       paymentNote: '',
+      securityDeposit: order.securityDeposit ?? null,
       referralSource: order.referralSource || '',
       referralOtherDetail: order.referralOtherDetail || '',
       referralComment: order.referralComment || '',
@@ -289,7 +290,7 @@ export default function OrderDetailPage() {
     { label: 'Signed', done: !!order.signature },
     // Paying the balance in full satisfies the deposit — cash jobs often skip
     // the deposit entirely and settle on delivery.
-    { label: 'Deposit Paid', done: !!(order.depositPaid || order.balancePaid) },
+    { label: 'Down Payment', done: !!(order.depositPaid || order.balancePaid) },
     { label: 'Delivered', done: !!order.deliveredAt },
     { label: 'Picked Up', done: !!order.pickedUpAt },
     { label: 'Complete', done: !!order.completedAt },
@@ -514,7 +515,7 @@ export default function OrderDetailPage() {
             {order.balancePaid ? (
               <StatusChip label="Paid in full" tone="good" />
             ) : order.depositPaid ? (
-              <StatusChip label="Deposit paid" tone="good" />
+              <StatusChip label="Down payment paid" tone="good" />
             ) : (
               <StatusChip label="Unpaid" tone="warn" />
             )}
@@ -576,8 +577,15 @@ export default function OrderDetailPage() {
           <Total label="Subtotal" value={money(order.totals.subtotal)} />
           <Total label="Tax" value={money(order.totals.tax)} />
           <Total label="Total" value={money(order.totals.total)} bold />
-          <Total label="Deposit" value={money(order.totals.deposit)} />
+          <Total label="Down payment" value={money(order.totals.deposit)} />
           <Total label="Balance" value={money(order.totals.balance)} />
+          {securityDepositOf(order) > 0 && (
+            <>
+              <div className="pt-1" />
+              <Total label="Security deposit (refundable)" value={money(securityDepositOf(order))} />
+              <Total label="Due at signing" value={money(dueUpFront(order))} bold />
+            </>
+          )}
         </div>
         <hr className="my-6 border-gray-200" />
 
@@ -717,8 +725,14 @@ export default function OrderDetailPage() {
         <div className="no-print mt-4 flex flex-wrap gap-3">
           <PaidToggle
             paid={order.depositPaid}
-            label="Mark deposit paid"
-            paidLabel={`Deposit paid (${money(order.totals.deposit)})${order.depositPaidVia === 'square' ? ' · via Square' : ''}`}
+            label={
+              securityDepositOf(order) > 0
+                ? `Mark down payment + security deposit paid (${money(dueUpFront(order))})`
+                : 'Mark down payment paid'
+            }
+            paidLabel={`${securityDepositOf(order) > 0 ? 'Down payment + security deposit' : 'Down payment'} paid (${money(
+              securityDepositOf(order) > 0 ? dueUpFront(order) : order.totals.deposit,
+            )})${order.depositPaidVia === 'square' ? ' · via Square' : ''}`}
             onMark={() => act({ depositPaid: true, depositPaidAt: new Date().toISOString(), depositPaidVia: 'manual' })}
             onUndo={() => act({ depositPaid: false, depositPaidAt: null, depositPaidVia: null })}
           />
@@ -730,6 +744,29 @@ export default function OrderDetailPage() {
             onUndo={() => act({ balancePaid: false, balancePaidAt: null, balancePaidVia: null })}
           />
         </div>
+
+        {/* Refund tracking for the security deposit — so it's clear who is still
+            owed money back after pickup. */}
+        {securityDepositOf(order) > 0 && (
+          <div className="no-print mt-3 flex flex-wrap items-center gap-3">
+            <PaidToggle
+              paid={!!order.securityDepositReturnedAt}
+              label={`Mark security deposit returned (${money(securityDepositOf(order))})`}
+              paidLabel={`Security deposit returned${
+                order.securityDepositReturnedAt
+                  ? ` ${new Date(order.securityDepositReturnedAt).toLocaleDateString()}`
+                  : ''
+              } (${money(securityDepositOf(order))})`}
+              onMark={() => act({ securityDepositReturnedAt: new Date().toISOString() })}
+              onUndo={() => act({ securityDepositReturnedAt: null })}
+            />
+            {!order.securityDepositReturnedAt && order.pickedUpAt && (
+              <span className="text-xs font-medium text-amber-700">
+                ⚠ Picked up — deposit not returned yet
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
         <hr className="my-6 border-gray-200" />
