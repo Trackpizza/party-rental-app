@@ -67,7 +67,21 @@ export const SURFACE_TYPES: SurfaceType[] = ['grass', 'cement', 'dirt', 'house',
 // so the social-media consent clause is omitted from the contract for public jobs.
 export type PropertyType = 'private' | 'public'
 
-export type PaymentMethod = 'zelle' | 'square' | 'cash'
+// 'card' is a label only: the customer pays by credit/debit card through the
+// business directly (phone or in person). No card number, expiry or CVV is ever
+// entered into or stored by this app — it just records which method they chose.
+export type PaymentMethod = 'zelle' | 'square' | 'cash' | 'card'
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  zelle: 'Zelle',
+  square: 'Square',
+  cash: 'Cash',
+  card: 'Credit/Debit card',
+}
+
+export function paymentMethodLabel(m: string | null | undefined): string {
+  return (m && PAYMENT_METHOD_LABELS[m as PaymentMethod]) || ''
+}
 
 // ---- Driver's license photo ----
 export interface DLPhoto {

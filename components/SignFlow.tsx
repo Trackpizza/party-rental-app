@@ -5,6 +5,7 @@ import SignaturePad from './SignaturePad'
 import PhotoCapture from './PhotoCapture'
 import Markdown from './Markdown'
 import { formatTime } from '@/lib/orders'
+import { paymentMethodLabel } from '@/lib/types'
 
 export interface SignFlowData {
   orderId: string
@@ -127,7 +128,8 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
   const showZelle = data.payment.method === 'zelle' && !!data.payment.zelle && dep != null
   const showSquare = data.payment.method === 'square' && !!data.payment.squareLink && dep != null
   const showCash = data.payment.method === 'cash' && dep != null
-  const showDepositFallback = !showZelle && !showSquare && !showCash && payNow > 0
+  const showCard = data.payment.method === 'card' && dep != null
+  const showDepositFallback = !showZelle && !showSquare && !showCash && !showCard && payNow > 0
 
   if (done) {
     return (
@@ -169,6 +171,18 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
                   Cash payment of <strong>{money(payNow)}</strong> is due when we arrive.
                 </p>
                 {breakdown && <p className="mt-0.5 text-xs text-gray-500">{breakdown}</p>}
+              </div>
+            )}
+            {showCard && (
+              <div className="rounded-xl bg-gray-50 p-4">
+                <p className="font-semibold text-gray-700">
+                  Paying by credit/debit card · {money(payNow)}
+                </p>
+                {breakdown && <p className="mt-0.5 text-xs text-gray-500">{breakdown}</p>}
+                <p className="mt-1 text-gray-600">
+                  {data.business} will take your card payment directly. Card details are never
+                  entered on this page.
+                </p>
               </div>
             )}
             {showDepositFallback && (
@@ -263,6 +277,12 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
             </>
           )}
         </div>
+        {paymentMethodLabel(data.payment.method) && (
+          <p className="mt-3 text-sm text-gray-600">
+            Payment method · Método de pago:{' '}
+            <strong>{paymentMethodLabel(data.payment.method)}</strong>
+          </p>
+        )}
         {data.payment.method === 'zelle' && data.payment.zelle && (
           <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
             Pay by Zelle to <strong>{data.payment.zelle}</strong> ({money(payNow)})

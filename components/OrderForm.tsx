@@ -1003,6 +1003,7 @@ export default function OrderForm({
               <option value="zelle">Zelle</option>
               <option value="square">Square</option>
               <option value="cash">Cash</option>
+              <option value="card">Credit/Debit card</option>
             </select>
           </Field>
           {draft.paymentMethod === 'square' && (

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { doc, onSnapshot } from 'firebase/firestore'
 import { db } from '@/lib/firebase/client'
-import { Order, STATUS_LABELS, customerName, itemName } from '@/lib/types'
+import { Order, STATUS_LABELS, customerName, itemName, paymentMethodLabel } from '@/lib/types'
 import { money, applyOrderAction, updateOrder, customerLink, formatTime, fullAddress, mapsHref, amountOwed, buildEmptyOrder, calendarKey, securityDepositOf, dueUpFront } from '@/lib/orders'
 import type { OrderDraft } from '@/lib/orders'
 import OwnerDLPhotos from '@/components/OwnerDLPhotos'
@@ -593,7 +593,7 @@ export default function OrderDetailPage() {
       <div>
         <h2 className="mb-3 font-semibold text-gray-800">Payment</h2>
         <p className="text-sm text-gray-500">
-          Method: <span className="font-medium capitalize text-gray-700">{order.paymentMethod || '—'}</span>
+          Method: <span className="font-medium text-gray-700">{paymentMethodLabel(order.paymentMethod) || '—'}</span>
           {order.paymentMethod === 'zelle' && zelle && <> · Zelle: <span className="font-medium text-gray-700">{zelle}</span></>}
         </p>
         {order.paymentNote && (

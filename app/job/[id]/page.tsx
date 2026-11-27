@@ -1,6 +1,6 @@
 import { headers } from 'next/headers'
 import { adminDb } from '@/lib/firebase/admin'
-import { Order, customerName, itemName } from '@/lib/types'
+import { Order, customerName, itemName, paymentMethodLabel } from '@/lib/types'
 import { formatTime, fullAddress, mapsHref, money, amountOwed, securityDepositOf, securityDepositDue } from '@/lib/orders'
 import { isSquareConfigured } from '@/lib/square'
 import CrewCollect from '@/components/CrewCollect'
@@ -173,6 +173,11 @@ export default async function JobPage({ params }: { params: { id: string } }) {
         {/* Money to collect */}
         <section className="mt-3 rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="mb-2 font-semibold text-gray-800">Payment · Pago</h2>
+          {paymentMethodLabel(order.paymentMethod) && (
+            <p className="mb-2 text-sm text-gray-600">
+              Customer chose · Eligió: <strong>{paymentMethodLabel(order.paymentMethod)}</strong>
+            </p>
+          )}
           {collect <= 0 ? (
             <p className="text-sm font-medium text-green-700">
               ✓ Paid in full — nothing to collect · Pagado

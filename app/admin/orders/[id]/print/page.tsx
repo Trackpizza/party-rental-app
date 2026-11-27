@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation'
 import { getOrder, updateOrder, money, formatTime, securityDepositOf, dueUpFront } from '@/lib/orders'
 import { getWaiver } from '@/lib/waiver'
 import { auth } from '@/lib/firebase/client'
-import { Order, customerName, itemName } from '@/lib/types'
+import { Order, customerName, itemName, paymentMethodLabel } from '@/lib/types'
 import Markdown from '@/components/Markdown'
 import { getBusinessSettings } from '@/lib/settings'
 
@@ -156,7 +156,7 @@ export default function PrintContractPage() {
           {order.event.notes && <p><b>Notes:</b> {order.event.notes}</p>}
           {order.paymentMethod && (
             <p className="mt-1">
-              <b>Payment:</b> <span className="capitalize">{order.paymentMethod}</span>
+              <b>Payment:</b> {paymentMethodLabel(order.paymentMethod)}
             </p>
           )}
           {/* Printed on every agreement, not only Zelle-method orders: most
