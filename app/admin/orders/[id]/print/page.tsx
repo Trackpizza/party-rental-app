@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
-import { getOrder, updateOrder, money, formatTime, securityDepositOf, dueUpFront, formatDate, formatDateTime } from '@/lib/orders'
+import { getOrder, updateOrder, money, formatTime, securityDepositOf, dueUpFront, formatDate, formatDateTime, paymentStatus } from '@/lib/orders'
 import { getWaiver } from '@/lib/waiver'
 import { auth } from '@/lib/firebase/client'
 import { Order, customerName, itemName, paymentMethodLabel } from '@/lib/types'
@@ -72,6 +72,7 @@ export default function PrintContractPage() {
     (i) => i.qty || i.amount || (i.options && i.options.length) || i.description || i.note,
   )
   const t = order.totals
+  const payStatus = paymentStatus(order)
 
   return (
     <div className="mx-auto max-w-3xl bg-white p-2 text-ink print:p-0">
@@ -102,21 +103,21 @@ export default function PrintContractPage() {
         <p className="mt-1 text-sm text-gray-800">
           <b>{ACCEPTED_PAYMENTS_TITLE}</b> {acceptedPayments(biz.zelleNumber).join('  |  ')}
         </p>
-        <p className="mt-1 text-sm font-semibold">RENTAL ORDER &amp; AGREEMENT</p>
+        <p className="mt-1 text-sm font-semibold">RENTAL ORDER &amp; AGREEMENT · ORDEN Y CONTRATO DE ALQUILER</p>
       </div>
 
       {/* meta */}
       <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
-        <div><b>Order:</b> {order.id}</div>
-        <div><b>Today:</b> {formatDate(order.todaysDate) || '—'}</div>
-        <div><b>Event start:</b> {formatDate(order.event.eventDate) || '—'} {formatTime(order.event.deliveryTime)}</div>
-        <div><b>Pickup:</b> {formatDate(order.event.pickupDate || order.event.eventDate) || '—'} {formatTime(order.event.pickupTime)}</div>
+        <div><b>Order · Orden:</b> {order.id}</div>
+        <div><b>Date · Fecha:</b> {formatDate(order.todaysDate) || '—'}</div>
+        <div><b>Event start · Inicio:</b> {formatDate(order.event.eventDate) || '—'} {formatTime(order.event.deliveryTime)}</div>
+        <div><b>Pickup · Recoger:</b> {formatDate(order.event.pickupDate || order.event.eventDate) || '—'} {formatTime(order.event.pickupTime)}</div>
       </div>
 
       {/* customer */}
       <div className="mt-3 rounded border border-gray-300 p-3 text-sm">
         {order.event.eventName && (
-          <p className="mb-1"><b>Event:</b> {order.event.eventName}</p>
+          <p className="mb-1"><b>Event · Evento:</b> {order.event.eventName}</p>
         )}
         <p><b>{customerName(order.customer)}</b> &nbsp; {order.customer.phone}</p>
         <p className="text-gray-700">
@@ -129,10 +130,10 @@ export default function PrintContractPage() {
       <table className="mt-3 w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-ink text-left">
-            <th className="py-1">Item</th>
-            <th className="py-1">Qty</th>
-            <th className="py-1">Details</th>
-            <th className="py-1 text-right">Amount</th>
+            <th className="py-1">Item · Artículo</th>
+            <th className="py-1">Qty · Cant.</th>
+            <th className="py-1">Details · Detalles</th>
+            <th className="py-1 text-right">Amount · Monto</th>
           </tr>
         </thead>
         <tbody>
@@ -153,13 +154,13 @@ export default function PrintContractPage() {
       <div className="mt-3 flex justify-between gap-6 text-sm">
         <div className="flex-1">
           {(order.event.surfaces.length > 0 || order.event.stairs) && (
-            <p><b>Surface:</b> {order.event.surfaces.join(', ')}{order.event.stairs ? ' · Stairs' : ''}</p>
+            <p><b>Surface · Superficie:</b> {order.event.surfaces.join(', ')}{order.event.stairs ? ' · Stairs · Escaleras' : ''}</p>
           )}
           {order.event.propertyType && (
-            <p><b>Property:</b> {order.event.propertyType === 'public' ? 'Public' : 'Private'}</p>
+            <p><b>Property · Propiedad:</b> {order.event.propertyType === 'public' ? 'Public · Pública' : 'Private · Privada'}</p>
           )}
-          {order.totals.miles != null && <p><b>Miles:</b> {order.totals.miles}</p>}
-          {order.event.notes && <p><b>Notes:</b> {order.event.notes}</p>}
+          {order.totals.miles != null && <p><b>Miles · Millas:</b> {order.totals.miles}</p>}
+          {order.event.notes && <p><b>Notes · Notas:</b> {order.event.notes}</p>}
           {/* The chosen method only; every accepted method, with the Zelle
               number, is listed in the header. */}
           {order.paymentMethod && (
@@ -168,20 +169,29 @@ export default function PrintContractPage() {
             </p>
           )}
         </div>
-        <div className="w-56 text-sm">
-          <Row l="Delivery" v={money(t.deliveryFee)} />
+        {/* Bilingual throughout: this is the copy handed to the customer. */}
+        <div className="w-72 text-sm">
+          <Row l="Delivery · Entrega" v={money(t.deliveryFee)} />
           <Row l="Subtotal" v={money(t.subtotal)} />
-          <Row l="Tax" v={money(t.tax)} />
+          <Row l="Tax · Impuesto" v={money(t.tax)} />
           <Row l="Total" v={money(t.total)} bold />
-          <Row l="Down payment / Anticipo" v={money(t.deposit)} />
-          <Row l="Balance" v={money(t.balance)} />
+          <Row l="Down payment · Anticipo" v={money(t.deposit)} />
+          <Row l="Balance · Saldo" v={money(t.balance)} />
           {securityDepositOf(order) > 0 && (
             <div className="mt-2 border-t border-gray-300 pt-1">
-              <Row l="Security deposit (refundable)" v={money(securityDepositOf(order))} />
+              <Row l="Security deposit · Depósito" v={money(securityDepositOf(order))} />
               <p className="text-[10px] leading-tight text-gray-500">
-                Depósito reembolsable — se regresa después de recoger el equipo
+                Refundable — returned after pickup · Reembolsable — se regresa después de recoger el equipo
               </p>
-              <Row l="Due at signing" v={money(dueUpFront(order))} bold />
+              <Row l="Due at signing · Al firmar" v={money(dueUpFront(order))} bold />
+            </div>
+          )}
+          {/* Where the money stands right now, so the customer's copy says what
+              is already paid and what is still owed. */}
+          {payStatus.owedTotal > 0 && (
+            <div className="mt-2 border-t-2 border-ink pt-1">
+              <Row l="Paid · Pagado" v={money(payStatus.paid)} />
+              <Row l="Pending · Pendiente" v={money(payStatus.pending)} bold />
             </div>
           )}
         </div>
@@ -189,7 +199,7 @@ export default function PrintContractPage() {
 
       {/* terms */}
       <div className="mt-4 border-t border-ink pt-2">
-        <p className="text-xs font-semibold">TERMS</p>
+        <p className="text-xs font-semibold">TERMS · TÉRMINOS</p>
         <Markdown text={waiver} className="text-[10px] leading-snug text-gray-700" />
       </div>
 
@@ -201,20 +211,20 @@ export default function PrintContractPage() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={order.signature.signatureDataUrl} alt="signature" className="h-16 border-b border-ink" />
               <p className="text-[10px] text-gray-500">
-                Signed {formatDateTime(order.signature.signedAt)} · IP {order.signature.ipAddress}
+                Signed · Firmado {formatDateTime(order.signature.signedAt)} · IP {order.signature.ipAddress}
               </p>
             </>
           ) : (
             <div className="w-64 border-b border-ink pb-8" />
           )}
-          <p className="text-xs">Customer Signature</p>
+          <p className="text-xs">Customer Signature · Firma del cliente</p>
         </div>
       </div>
 
       {/* driver's license */}
       {dlUrls.length > 0 && (
         <div className="mt-4 break-inside-avoid border-t border-ink pt-2">
-          <p className="text-xs font-semibold">DRIVER&apos;S LICENSE ON FILE</p>
+          <p className="text-xs font-semibold">DRIVER&apos;S LICENSE ON FILE · LICENCIA DE CONDUCIR</p>
           <div className="mt-2 flex flex-wrap gap-3">
             {dlUrls.map((u, i) => (
               // eslint-disable-next-line @next/next/no-img-element

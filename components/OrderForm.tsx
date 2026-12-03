@@ -27,6 +27,7 @@ import {
   SurfaceType,
   LineItem,
   PaymentMethod,
+  PAYMENT_METHOD_LABELS,
 } from '@/lib/types'
 
 const inputCls =
@@ -999,11 +1000,12 @@ export default function OrderForm({
               }
               className={`${inputCls} w-full`}
             >
-              <option value="">— select —</option>
-              <option value="zelle">Zelle</option>
-              <option value="square">Square</option>
-              <option value="cash">Cash</option>
-              <option value="card">Credit/Debit card</option>
+              <option value="">— select · seleccione —</option>
+              {(Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map((m) => (
+                <option key={m} value={m}>
+                  {PAYMENT_METHOD_LABELS[m]}
+                </option>
+              ))}
             </select>
           </Field>
           {draft.paymentMethod === 'square' && (

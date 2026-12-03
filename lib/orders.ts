@@ -295,6 +295,20 @@ export function securityDepositDue(o: Order): number {
   return securityDepositOf(o)
 }
 
+// What the customer has paid so far and what is still pending, counting the
+// refundable security deposit (collected with the down payment). Marking the
+// balance paid means the order is settled in full — the same reading the
+// timeline and the crew ticket use, since cash jobs are often paid all at once.
+export function paymentStatus(o: Order): { paid: number; pending: number; owedTotal: number } {
+  const owedTotal = r2((o.totals.total || 0) + securityDepositOf(o))
+  const paid = o.balancePaid
+    ? owedTotal
+    : o.depositPaid
+      ? r2((o.totals.deposit || 0) + securityDepositOf(o))
+      : 0
+  return { paid, pending: r2(Math.max(0, owedTotal - paid)), owedTotal }
+}
+
 // What the customer pays at signing: down payment plus the refundable deposit.
 export function dueUpFront(o: { totals: Totals; securityDeposit?: number | null }): number {
   return r2((o.totals.deposit || 0) + securityDepositOf(o))

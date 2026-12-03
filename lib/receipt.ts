@@ -53,7 +53,7 @@ export function buildReceiptHtml(
   return `
   <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1a1a1a;">
     <h1 style="color:#7c2d91;font-size:20px;margin-bottom:2px;">${business}</h1>
-    <p style="color:#888;margin-top:0;">Rental Receipt</p>
+    <p style="color:#888;margin-top:0;">Rental Receipt · Recibo de alquiler</p>
     ${acceptedPaymentsHtml(info.zelleNumber)}
     ${noteBlock}
 
@@ -66,28 +66,28 @@ export function buildReceiptHtml(
     <table style="width:100%;border-collapse:collapse;margin-top:16px;font-size:14px;">
       <thead>
         <tr style="color:#888;text-align:left;">
-          <th style="padding-bottom:4px;">Item</th>
-          <th style="padding-bottom:4px;text-align:center;">Qty</th>
-          <th style="padding-bottom:4px;text-align:right;">Amount</th>
+          <th style="padding-bottom:4px;">Item · Artículo</th>
+          <th style="padding-bottom:4px;text-align:center;">Qty · Cant.</th>
+          <th style="padding-bottom:4px;text-align:right;">Amount · Monto</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>
     </table>
 
     <table style="width:100%;margin-top:16px;font-size:14px;">
-      <tr><td style="color:#555;">Delivery</td><td style="text-align:right;">${money(order.totals.deliveryFee)}</td></tr>
+      <tr><td style="color:#555;">Delivery · Entrega</td><td style="text-align:right;">${money(order.totals.deliveryFee)}</td></tr>
       <tr><td style="color:#555;">Subtotal</td><td style="text-align:right;">${money(order.totals.subtotal)}</td></tr>
-      <tr><td style="color:#555;">Tax</td><td style="text-align:right;">${money(order.totals.tax)}</td></tr>
+      <tr><td style="color:#555;">Tax · Impuesto</td><td style="text-align:right;">${money(order.totals.tax)}</td></tr>
       <tr><td style="font-weight:bold;padding-top:6px;">Total</td><td style="text-align:right;font-weight:bold;padding-top:6px;">${money(order.totals.total)}</td></tr>
-      <tr><td style="color:#555;">Down payment paid${order.depositPaidAt ? ` (${fmtDate(order.depositPaidAt)})` : ''}</td><td style="text-align:right;">${money(order.totals.deposit)}</td></tr>
-      <tr><td style="color:#555;">Balance paid${order.balancePaidAt ? ` (${fmtDate(order.balancePaidAt)})` : ''}</td><td style="text-align:right;">${money(order.totals.balance)}</td></tr>
+      <tr><td style="color:#555;">Down payment paid · Anticipo pagado${order.depositPaidAt ? ` (${fmtDate(order.depositPaidAt)})` : ''}</td><td style="text-align:right;">${money(order.totals.deposit)}</td></tr>
+      <tr><td style="color:#555;">Balance paid · Saldo pagado${order.balancePaidAt ? ` (${fmtDate(order.balancePaidAt)})` : ''}</td><td style="text-align:right;">${money(order.totals.balance)}</td></tr>
       ${order.securityDeposit && order.securityDeposit > 0
-        ? `<tr><td style="color:#555;padding-top:8px;">Security deposit (refundable)${order.securityDepositReturnedAt ? ` — returned ${fmtDate(order.securityDepositReturnedAt)}` : ''}</td><td style="text-align:right;padding-top:8px;">${money(order.securityDeposit)}</td></tr>`
+        ? `<tr><td style="color:#555;padding-top:8px;">Security deposit (refundable) · Depósito reembolsable${order.securityDepositReturnedAt ? ` — returned · devuelto ${fmtDate(order.securityDepositReturnedAt)}` : ''}</td><td style="text-align:right;padding-top:8px;">${money(order.securityDeposit)}</td></tr>`
         : ''}
     </table>
 
     <p style="margin-top:20px;padding:12px;background:#f0fdf4;border-radius:8px;color:#15803d;text-align:center;font-weight:bold;">
-      Thank you for your business! 🎉
+      Thank you for your business! · ¡Gracias por su preferencia! 🎉
     </p>
 
     <p style="color:#999;font-size:12px;margin-top:20px;">

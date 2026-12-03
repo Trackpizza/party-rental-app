@@ -4,7 +4,7 @@ import { DEFAULT_MEDIA_CONSENT, businessInfo } from '@/lib/settings'
 import SignFlow, { SignFlowData } from '@/components/SignFlow'
 import CustomerDLRetake from '@/components/CustomerDLRetake'
 import { customerName, itemName, type Order } from '@/lib/types'
-import { formatDate } from '@/lib/orders'
+import { formatDate, paymentStatus } from '@/lib/orders'
 
 export const dynamic = 'force-dynamic'
 
@@ -100,6 +100,8 @@ export default async function OrderSignPage({
       deposit: order.totals.deposit,
       balance: order.totals.balance,
       securityDeposit: order.securityDeposit && order.securityDeposit > 0 ? order.securityDeposit : null,
+      paid: paymentStatus(order).paid,
+      pending: paymentStatus(order).pending,
     },
     event: {
       eventDate: order.event.eventDate,

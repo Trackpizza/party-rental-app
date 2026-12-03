@@ -138,9 +138,9 @@ export default async function JobPage({ params }: { params: { id: string } }) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-200 text-left text-gray-400">
-                  <th className="py-1">Item</th>
-                  <th className="py-1 text-right">Qty</th>
-                  <th className="py-1 pl-3">Details</th>
+                  <th className="py-1">Item · Artículo</th>
+                  <th className="py-1 text-right">Qty · Cant.</th>
+                  <th className="py-1 pl-3">Details · Detalles</th>
                 </tr>
               </thead>
               <tbody>

@@ -70,13 +70,18 @@ export type PropertyType = 'private' | 'public'
 // 'card' is a label only: the customer pays by credit/debit card through the
 // business directly (phone or in person). No card number, expiry or CVV is ever
 // entered into or stored by this app — it just records which method they chose.
-export type PaymentMethod = 'zelle' | 'square' | 'cash' | 'card'
+// 'pending' = the customer hasn't decided how they'll pay yet. Unlike leaving the
+// method blank (which prints nothing and looks like an omission), it prints as
+// "Pending · Pago pendiente" on the customer's copy.
+export type PaymentMethod = 'zelle' | 'square' | 'cash' | 'card' | 'pending'
 
+// Bilingual, because these print on the copy handed to the customer.
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   zelle: 'Zelle',
   square: 'Square',
-  cash: 'Cash',
-  card: 'Credit/Debit card',
+  cash: 'Cash · Efectivo',
+  card: 'Credit/Debit card · Tarjeta',
+  pending: 'Pending · Pago pendiente',
 }
 
 export function paymentMethodLabel(m: string | null | undefined): string {

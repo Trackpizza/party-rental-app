@@ -25,6 +25,8 @@ export interface SignFlowData {
     deposit: number | null // down payment
     balance: number | null
     securityDeposit?: number | null // refundable, paid with the down payment
+    paid?: number // received so far (rental + deposit)
+    pending?: number // still owed
   }
   event: {
     eventDate: string
@@ -257,18 +259,19 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
             <span>{money(data.totals.total)}</span>
           </div>
           <div className="flex justify-between text-gray-600">
-            <span>Down payment</span>
+            <span>Down payment · Anticipo</span>
             <span>{money(data.totals.deposit)}</span>
           </div>
           <div className="flex justify-between text-gray-600">
-            <span>Balance</span>
+            <span>Balance · Saldo</span>
             <span>{money(data.totals.balance)}</span>
           </div>
           {sec > 0 && (
             <>
               <div className="flex justify-between border-t border-gray-100 pt-1 text-gray-600">
                 <span>
-                  Security deposit <span className="text-xs text-gray-400">(refundable)</span>
+                  Security deposit · Depósito{' '}
+                  <span className="text-xs text-gray-400">(refundable · reembolsable)</span>
                 </span>
                 <span>{money(sec)}</span>
               </div>
@@ -276,10 +279,22 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
                 Returned after we pick up the equipment · Se regresa después de recoger el equipo.
               </p>
               <div className="flex justify-between font-semibold">
-                <span>Due at signing</span>
+                <span>Due at signing · Al firmar</span>
                 <span>{money(payNow)}</span>
               </div>
             </>
+          )}
+          {data.totals.pending != null && (data.totals.paid || 0) + data.totals.pending > 0 && (
+            <div className="mt-1 border-t border-gray-200 pt-1">
+              <div className="flex justify-between text-gray-600">
+                <span>Paid · Pagado</span>
+                <span>{money(data.totals.paid ?? 0)}</span>
+              </div>
+              <div className="flex justify-between font-semibold">
+                <span>Pending · Pendiente</span>
+                <span>{money(data.totals.pending)}</span>
+              </div>
+            </div>
           )}
         </div>
         {paymentMethodLabel(data.payment.method) && (
@@ -290,7 +305,7 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
         )}
         {data.payment.method === 'zelle' && data.payment.zelle && (
           <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-            Pay by Zelle to <strong>{data.payment.zelle}</strong> ({money(payNow)})
+            Pay by Zelle · Pague por Zelle: <strong>{data.payment.zelle}</strong> ({money(payNow)})
           </p>
         )}
         {data.payment.method === 'square' && data.payment.squareLink && (
