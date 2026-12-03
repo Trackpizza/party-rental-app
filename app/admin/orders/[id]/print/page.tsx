@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
-import { getOrder, updateOrder, money, formatTime, securityDepositOf, dueUpFront } from '@/lib/orders'
+import { getOrder, updateOrder, money, formatTime, securityDepositOf, dueUpFront, formatDate, formatDateTime } from '@/lib/orders'
 import { getWaiver } from '@/lib/waiver'
 import { auth } from '@/lib/firebase/client'
 import { Order, customerName, itemName, paymentMethodLabel } from '@/lib/types'
@@ -108,9 +108,9 @@ export default function PrintContractPage() {
       {/* meta */}
       <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
         <div><b>Order:</b> {order.id}</div>
-        <div><b>Today:</b> {order.todaysDate || '—'}</div>
-        <div><b>Event start:</b> {order.event.eventDate || '—'} {formatTime(order.event.deliveryTime)}</div>
-        <div><b>Pickup:</b> {order.event.pickupDate || order.event.eventDate || '—'} {formatTime(order.event.pickupTime)}</div>
+        <div><b>Today:</b> {formatDate(order.todaysDate) || '—'}</div>
+        <div><b>Event start:</b> {formatDate(order.event.eventDate) || '—'} {formatTime(order.event.deliveryTime)}</div>
+        <div><b>Pickup:</b> {formatDate(order.event.pickupDate || order.event.eventDate) || '—'} {formatTime(order.event.pickupTime)}</div>
       </div>
 
       {/* customer */}
@@ -201,7 +201,7 @@ export default function PrintContractPage() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={order.signature.signatureDataUrl} alt="signature" className="h-16 border-b border-ink" />
               <p className="text-[10px] text-gray-500">
-                Signed {new Date(order.signature.signedAt).toLocaleString()} · IP {order.signature.ipAddress}
+                Signed {formatDateTime(order.signature.signedAt)} · IP {order.signature.ipAddress}
               </p>
             </>
           ) : (

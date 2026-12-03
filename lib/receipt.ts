@@ -1,5 +1,6 @@
 import { Order, customerName, itemName } from './types'
 import { businessInfo, acceptedPaymentsHtml } from './settings'
+import { formatDate } from './orders'
 
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -11,9 +12,7 @@ function money(n: number | null | undefined): string {
 }
 
 function fmtDate(iso: string | null): string {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  return isNaN(d.getTime()) ? iso : d.toLocaleDateString()
+  return formatDate(iso) || '—'
 }
 
 function fmtTime(hhmm: string | null | undefined): string {

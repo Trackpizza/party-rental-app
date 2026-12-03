@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { updateOrder } from '@/lib/orders'
+import { updateOrder, formatDateTime } from '@/lib/orders'
 import MediaGrid from './MediaGrid'
 import ShareButton from './ShareButton'
 import TextCustomer from './TextCustomer'
@@ -93,7 +93,7 @@ export default function OwnerCustomerPhotos({
         <p className="text-sm font-medium text-gray-700">Send to customer + review request</p>
         <p className="mb-2 text-xs text-gray-500">
           {photosSentAt
-            ? `Last sent ${new Date(photosSentAt).toLocaleString()}.`
+            ? `Last sent ${formatDateTime(photosSentAt)}.`
             : hasMedia
               ? 'Sends the selected photos & videos with the Google review link.'
               : 'Sends a thank-you with the Google review link (no photos attached).'}

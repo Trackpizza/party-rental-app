@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { collection, onSnapshot, query } from 'firebase/firestore'
 import { db } from '@/lib/firebase/client'
 import { Order, customerName, itemName } from '@/lib/types'
-import { money, formatTime } from '@/lib/orders'
+import { money, formatTime, formatDate } from '@/lib/orders'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -126,7 +126,7 @@ export default function CalendarPage() {
       {selected && (
         <div className="mt-4 rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="font-semibold text-gray-800">
-            {selected} — {selectedOrders.length} event{selectedOrders.length === 1 ? '' : 's'}
+            {formatDate(selected)} — {selectedOrders.length} event{selectedOrders.length === 1 ? '' : 's'}
           </h2>
 
           {inventory.length > 0 && (
@@ -161,7 +161,7 @@ export default function CalendarPage() {
                     Delivery {formatTime(o.event.deliveryTime) || '—'}
                     {' · Pickup '}
                     {o.event.pickupDate && o.event.pickupDate !== selected
-                      ? `${o.event.pickupDate} `
+                      ? `${formatDate(o.event.pickupDate)} `
                       : ''}
                     {formatTime(o.event.pickupTime) || '—'}
                   </p>

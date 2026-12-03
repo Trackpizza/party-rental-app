@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import SignaturePad from './SignaturePad'
 import PhotoCapture from './PhotoCapture'
 import Markdown from './Markdown'
-import { formatTime } from '@/lib/orders'
+import { formatTime, formatDate } from '@/lib/orders'
 import { paymentMethodLabel } from '@/lib/types'
 import { acceptedPayments, ACCEPTED_PAYMENTS_TITLE } from '@/lib/settings'
 
@@ -229,8 +229,8 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
       <section className="rounded-2xl bg-white p-5 shadow-sm">
         <p className="font-semibold">{data.customerName}</p>
         <p className="text-sm text-gray-500">
-          Event {data.event.eventDate || '—'} {formatTime(data.event.deliveryTime)} → Pickup{' '}
-          {data.event.pickupDate || data.event.eventDate || '—'} {formatTime(data.event.pickupTime)}
+          Event {formatDate(data.event.eventDate) || '—'} {formatTime(data.event.deliveryTime)} → Pickup{' '}
+          {formatDate(data.event.pickupDate || data.event.eventDate) || '—'} {formatTime(data.event.pickupTime)}
         </p>
         <table className="mt-3 w-full text-sm">
           <tbody>

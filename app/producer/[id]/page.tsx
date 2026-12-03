@@ -1,5 +1,6 @@
 import { adminDb, adminStorage } from '@/lib/firebase/admin'
 import { customerName, type Order } from '@/lib/types'
+import { formatDate } from '@/lib/orders'
 
 export const dynamic = 'force-dynamic'
 
@@ -59,7 +60,7 @@ export default async function ProducerPage({ params }: { params: { id: string } 
         <header className="py-4">
           <h1 className="text-lg font-bold text-brand">{business} — content</h1>
           <p className="text-sm text-gray-500">
-            {customerName(order.customer)} {order.event?.eventDate ? `· ${order.event.eventDate}` : ''}
+            {customerName(order.customer)} {order.event?.eventDate ? `· ${formatDate(order.event.eventDate)}` : ''}
           </p>
         </header>
 

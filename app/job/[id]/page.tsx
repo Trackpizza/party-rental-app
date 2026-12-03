@@ -1,7 +1,7 @@
 import { headers } from 'next/headers'
 import { adminDb } from '@/lib/firebase/admin'
 import { Order, customerName, itemName, paymentMethodLabel } from '@/lib/types'
-import { formatTime, fullAddress, mapsHref, money, amountOwed, securityDepositOf, securityDepositDue } from '@/lib/orders'
+import { formatTime, fullAddress, mapsHref, money, amountOwed, securityDepositOf, securityDepositDue, formatDate } from '@/lib/orders'
 import { isSquareConfigured } from '@/lib/square'
 import { businessInfo, acceptedPayments, ACCEPTED_PAYMENTS_TITLE } from '@/lib/settings'
 import CrewCollect from '@/components/CrewCollect'
@@ -73,9 +73,9 @@ export default async function JobPage({ params }: { params: { id: string } }) {
         <section className="rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="mb-3 font-semibold text-gray-800">When · Cuándo</h2>
           <div className="grid grid-cols-2 gap-3 text-sm">
-            <Info label="Deliver / Entrega" value={order.event.eventDate || '—'} />
+            <Info label="Deliver / Entrega" value={formatDate(order.event.eventDate) || '—'} />
             <Info label="Delivery time / Hora" value={formatTime(order.event.deliveryTime) || '—'} />
-            <Info label="Pickup / Recoger" value={order.event.pickupDate || '—'} />
+            <Info label="Pickup / Recoger" value={formatDate(order.event.pickupDate) || '—'} />
             <Info label="Pickup time / Hora" value={formatTime(order.event.pickupTime) || '—'} />
           </div>
         </section>

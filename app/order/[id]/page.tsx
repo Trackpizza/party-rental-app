@@ -4,6 +4,7 @@ import { DEFAULT_MEDIA_CONSENT, businessInfo } from '@/lib/settings'
 import SignFlow, { SignFlowData } from '@/components/SignFlow'
 import CustomerDLRetake from '@/components/CustomerDLRetake'
 import { customerName, itemName, type Order } from '@/lib/types'
+import { formatDate } from '@/lib/orders'
 
 export const dynamic = 'force-dynamic'
 
@@ -69,7 +70,7 @@ export default async function OrderSignPage({
         <h1 className="mt-3 text-lg font-bold text-green-700">Already signed</h1>
         <p className="mt-2 text-sm text-gray-500">
           This order was signed on{' '}
-          {new Date(order.signature.signedAt).toLocaleDateString()}. Thank you!
+          {formatDate(order.signature.signedAt)}. Thank you!
         </p>
         {(order.dlPhotos?.length || 0) > 0 && <CustomerDLRetake orderId={order.id} />}
       </Centered>

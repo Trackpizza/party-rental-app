@@ -1,6 +1,6 @@
 import { adminDb } from '@/lib/firebase/admin'
 import { customerName, itemName, type Order } from '@/lib/types'
-import { formatTime, fullAddress, mapsHref } from '@/lib/orders'
+import { formatTime, fullAddress, mapsHref, formatDate } from '@/lib/orders'
 import CrewSetupUpload from '@/components/CrewSetupUpload'
 
 export const dynamic = 'force-dynamic'
@@ -40,7 +40,7 @@ export default async function SetupUploadPage({
           <p className="text-base font-semibold text-gray-800">{who}</p>
           {(order.event?.eventDate || order.event?.deliveryTime) && (
             <p className="mt-0.5 text-sm text-gray-500">
-              {order.event?.eventDate || '—'}
+              {formatDate(order.event?.eventDate) || '—'}
               {order.event?.deliveryTime ? ` · Delivery ${formatTime(order.event.deliveryTime)}` : ''}
             </p>
           )}

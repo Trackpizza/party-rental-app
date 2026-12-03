@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { adminDb } from '@/lib/firebase/admin'
 import { sendMail, isEmailConfigured } from '@/lib/email'
 import { Order, customerName } from '@/lib/types'
+import { formatDate } from '@/lib/orders'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,7 +42,7 @@ export async function POST(
 
     const crewUrl = `${baseUrl(req)}/setup/${order.id}`
     const who = customerName(order.customer) || 'the event'
-    const when = order.event?.eventDate ? ` (${order.event.eventDate})` : ''
+    const when = order.event?.eventDate ? ` (${formatDate(order.event.eventDate)})` : ''
     const noteBlock = (note || '').trim()
       ? `<div style="background:#f0fdf4;border-left:4px solid #15803d;padding:12px 16px;border-radius:8px;margin-bottom:18px;color:#166534;line-height:1.5;white-space:pre-wrap;">${esc((note || '').trim())}</div>`
       : ''

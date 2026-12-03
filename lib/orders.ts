@@ -46,6 +46,42 @@ export function calendarKey(o: Order | OrderDraft): string {
   ].join('|')
 }
 
+// The business is in Los Angeles. Timestamps are shown in its zone so a page
+// rendered on the server (UTC) and one rendered on a phone agree on the date.
+export const BUSINESS_TIME_ZONE = 'America/Los_Angeles'
+
+// U.S. date for display: MM/DD/YYYY, on every screen, printout and email.
+// Accepts a plain "YYYY-MM-DD" — formatted from its parts, never through Date,
+// which would read it as midnight UTC and show the previous day in California —
+// or a full ISO timestamp. Fixed to en-US rather than the device language, so a
+// Spanish-language phone does not print 27/11/2026.
+export function formatDate(v: string | null | undefined): string {
+  if (!v) return ''
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v)
+  if (m) return `${m[2]}/${m[3]}/${m[1]}`
+  const d = new Date(v)
+  if (isNaN(d.getTime())) return v
+  return d.toLocaleDateString('en-US', {
+    month: '2-digit',
+    day: '2-digit',
+    year: 'numeric',
+    timeZone: BUSINESS_TIME_ZONE,
+  })
+}
+
+// MM/DD/YYYY h:mm AM/PM for a timestamp (signed at, last synced, last sent…).
+export function formatDateTime(v: string | null | undefined): string {
+  if (!v) return ''
+  const d = new Date(v)
+  if (isNaN(d.getTime())) return v
+  const time = d.toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: BUSINESS_TIME_ZONE,
+  })
+  return `${formatDate(v)} ${time}`
+}
+
 export function formatTime(hhmm: string | null | undefined): string {
   if (!hhmm) return ''
   const [h, m] = hhmm.split(':').map(Number)

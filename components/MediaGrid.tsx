@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { ref as storageRef, deleteObject } from 'firebase/storage'
 import { auth, storage } from '@/lib/firebase/client'
-import { updateOrder } from '@/lib/orders'
+import { updateOrder, formatDate } from '@/lib/orders'
 import { SetupPhoto, VideoClip } from '@/lib/types'
 
 type Field = 'selected' | 'producerSelected'
@@ -159,7 +159,7 @@ export default function MediaGrid({
                   <span className="capitalize">{v.type}</span>
                 </button>
               )}
-              <span>auto-deletes {new Date(v.purgeAfter).toLocaleDateString()}</span>
+              <span>auto-deletes {formatDate(v.purgeAfter)}</span>
             </div>
             {urls[v.storagePath] ? (
               <video src={urls[v.storagePath]} controls className="mx-auto block max-h-[55vh] max-w-full rounded-md bg-black" />

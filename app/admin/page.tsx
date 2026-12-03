@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { collection, onSnapshot, orderBy, query } from 'firebase/firestore'
 import { db } from '@/lib/firebase/client'
 import { Order, STATUS_LABELS, OrderStatus, customerName } from '@/lib/types'
-import { money } from '@/lib/orders'
+import { money, formatDate } from '@/lib/orders'
 
 const STATUS_COLORS: Record<OrderStatus, string> = {
   draft: 'bg-gray-100 text-gray-600',
@@ -238,7 +238,7 @@ export default function Dashboard() {
                     </p>
                     <p className="truncate text-sm text-gray-500">
                       {o.customer.phone && <span>{o.customer.phone} · </span>}
-                      Event: {o.event.eventDate || '—'} · {money(o.totals.total)}
+                      Event: {formatDate(o.event.eventDate) || '—'} · {money(o.totals.total)}
                     </p>
                   </div>
                   <div className="ml-2 flex shrink-0 flex-col items-end gap-1">

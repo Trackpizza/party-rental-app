@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { doc, onSnapshot } from 'firebase/firestore'
 import { db } from '@/lib/firebase/client'
 import { Order, STATUS_LABELS, customerName, itemName, paymentMethodLabel } from '@/lib/types'
-import { money, applyOrderAction, updateOrder, customerLink, formatTime, fullAddress, mapsHref, amountOwed, buildEmptyOrder, calendarKey, securityDepositOf, dueUpFront } from '@/lib/orders'
+import { money, applyOrderAction, updateOrder, customerLink, formatTime, fullAddress, mapsHref, amountOwed, buildEmptyOrder, calendarKey, securityDepositOf, dueUpFront, formatDate, formatDateTime } from '@/lib/orders'
 import type { OrderDraft } from '@/lib/orders'
 import OwnerDLPhotos from '@/components/OwnerDLPhotos'
 import OwnerCrewPhotos from '@/components/OwnerCrewPhotos'
@@ -523,9 +523,9 @@ export default function OrderDetailPage() {
         }
       >
         <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-          <Info label="Event start" value={order.event.eventDate || '—'} />
+          <Info label="Event start" value={formatDate(order.event.eventDate) || '—'} />
           <Info label="Delivery time" value={formatTime(order.event.deliveryTime) || '—'} />
-          <Info label="Pickup date" value={order.event.pickupDate || '—'} />
+          <Info label="Pickup date" value={formatDate(order.event.pickupDate) || '—'} />
           <Info label="Pickup time" value={formatTime(order.event.pickupTime) || '—'} />
           <Info label="Miles" value={order.totals.miles != null ? String(order.totals.miles) : '—'} />
         </div>
@@ -754,7 +754,7 @@ export default function OrderDetailPage() {
               label={`Mark security deposit returned (${money(securityDepositOf(order))})`}
               paidLabel={`Security deposit returned${
                 order.securityDepositReturnedAt
-                  ? ` ${new Date(order.securityDepositReturnedAt).toLocaleDateString()}`
+                  ? ` ${formatDate(order.securityDepositReturnedAt)}`
                   : ''
               } (${money(securityDepositOf(order))})`}
               onMark={() => act({ securityDepositReturnedAt: new Date().toISOString() })}
@@ -778,7 +778,7 @@ export default function OrderDetailPage() {
           <div>
             <img src={order.signature.signatureDataUrl} alt="signature" className="h-24 border-b border-gray-300" />
             <p className="mt-2 text-xs text-gray-400">
-              Signed {new Date(order.signature.signedAt).toLocaleString()} · IP {order.signature.ipAddress}
+              Signed {formatDateTime(order.signature.signedAt)} · IP {order.signature.ipAddress}
             </p>
           </div>
         ) : (
@@ -794,7 +794,7 @@ export default function OrderDetailPage() {
         <OwnerDLPhotos orderId={order.id} photos={order.dlPhotos || []} />
         {order.dlPurgeAfter && (order.dlPhotos?.length || 0) > 0 && (
           <p className="mt-3 text-xs text-gray-400">
-            Auto-deletes {new Date(order.dlPurgeAfter).toLocaleDateString()} (30 days after event).
+            Auto-deletes {formatDate(order.dlPurgeAfter)} (30 days after event).
           </p>
         )}
         {order.signature && (order.dlPhotos?.length || 0) > 0 && (
@@ -879,7 +879,7 @@ export default function OrderDetailPage() {
             </button>
             <span className="text-xs text-gray-400">
               {order.gcalSyncedAt
-                ? `Last synced ${new Date(order.gcalSyncedAt).toLocaleString()}`
+                ? `Last synced ${formatDateTime(order.gcalSyncedAt)}`
                 : 'Not on the calendar yet'}
             </span>
           </div>
@@ -918,7 +918,7 @@ export default function OrderDetailPage() {
             <h2 className="mb-1 font-semibold text-gray-800">Send final receipt</h2>
             <p className="mb-3 text-sm text-gray-500">
               {order.receiptSentAt
-                ? `Last sent ${new Date(order.receiptSentAt).toLocaleString()}.`
+                ? `Last sent ${formatDateTime(order.receiptSentAt)}.`
                 : 'Email the itemized receipt to the customer.'}
             </p>
             <input
