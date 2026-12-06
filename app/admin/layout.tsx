@@ -68,7 +68,7 @@ export default function AdminLayout({
             </button>
           </nav>
         </header>
-        <div className="mx-auto max-w-5xl p-4">{children}</div>
+        <div className="mx-auto max-w-5xl p-4 print:max-w-none print:p-0">{children}</div>
       </div>
       </ToastProvider>
     </AuthGuard>
