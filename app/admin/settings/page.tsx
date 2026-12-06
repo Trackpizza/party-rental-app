@@ -651,7 +651,7 @@ export default function SettingsPage() {
           saveLabel="Save waiver"
         >
           <p className="mb-3 text-sm text-gray-500">
-            What customers read and agree to before signing. Editing bumps the version; previously signed orders keep the exact text they agreed to. The printed agreement scales itself to fit on one page — open any order and press Print / PDF to see the page and whether it fits.
+            What customers read and agree to before signing. Editing bumps the version; previously signed orders keep the exact text they agreed to. The printed agreement keeps the terms and signature together: if a long order and the terms will not fit on one page, the terms and signature move to page 2 at full size. Open any order and press Print / PDF to see the pages.
           </p>
           {loading ? (
             <p className="text-gray-400">Loading…</p>

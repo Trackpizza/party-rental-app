@@ -9,18 +9,19 @@ import { Order, customerName, itemName, paymentMethodLabel } from '@/lib/types'
 import Markdown from '@/components/Markdown'
 import { getBusinessSettings, acceptedPayments, ACCEPTED_PAYMENTS_TITLE } from '@/lib/settings'
 
-// The signed agreement must come out on ONE page — the customer's copy with the
-// signature on it. How long it runs depends on the order (item count, deposit
-// lines) as much as the waiver, so no fixed waiver length is safe. Instead the
-// sheet is measured at true print width and scaled down just enough to fit.
+// The agreement prints at full size, never shrunk. If the order and the terms
+// fit on one page together, it is one page. If not — a long order — it splits
+// cleanly: the order on page 1, and the terms with the signature together on
+// page 2, so the signature is never stranded alone and the terms are never cut.
 //
-// US Letter with 0.4in margins leaves 7.7in × 10.2in. The height target sits a
-// hair under that so rounding can never push a blank second page.
+// How long it runs depends on the order (item count, deposit lines) as much as
+// on the waiver, so this is decided per order by measuring at true print width.
+// US Letter with 0.4in margins leaves 7.7in × 10.2in; the height target sits a
+// hair under that so rounding can never push a blank page.
 const PAGE_W_IN = 7.7
 const PAGE_H_PX = 10.1 * 96
-// Below ~75% the terms get too small to read; past that, let it run long and
-// say so rather than shrink further.
-const MIN_FIT = 0.75
+// The gap between the order and the terms when they share a page (mt-4).
+const GAP_PX = 16
 
 export default function PrintContractPage() {
   const { id } = useParams<{ id: string }>()
@@ -77,42 +78,20 @@ export default function PrintContractPage() {
     })()
   }, [id])
 
-  // Fit-to-one-page: find the LARGEST scale at which the sheet fits, by
-  // measuring rather than calculating. Scaling and widening together shorten
-  // text more than the scale alone (wider lines wrap less — at 80% a page of
-  // terms measured 66% as tall), so a simple height ratio would shrink the
-  // agreement further than it needs to. Each try sets the scale on the DOM and
-  // reads the rendered height; a short binary search settles it before paint.
-  const sheetRef = useRef<HTMLDivElement>(null)
-  const [fit, setFit] = useState(1)
+  // Both blocks are always rendered at the same print width, whichever page
+  // they land on, so their heights do not depend on the decision — measuring
+  // cannot flip-flop between one page and two.
+  const orderRef = useRef<HTMLDivElement>(null)
+  const termsRef = useRef<HTMLDivElement>(null)
+  const [split, setSplit] = useState(false)
   const [measured, setMeasured] = useState(false)
-  const [overflow, setOverflow] = useState(false)
 
   useLayoutEffect(() => {
-    const el = sheetRef.current
-    if (!el) return
-    const heightAt = (f: number) => {
-      el.style.zoom = String(f)
-      el.style.width = `${PAGE_W_IN / f}in`
-      return el.getBoundingClientRect().height
-    }
-    let best = 1
-    if (heightAt(1) > PAGE_H_PX) {
-      if (heightAt(MIN_FIT) > PAGE_H_PX) {
-        best = MIN_FIT
-      } else {
-        let lo = MIN_FIT
-        let hi = 1
-        for (let i = 0; i < 10; i++) {
-          const mid = (lo + hi) / 2
-          if (heightAt(mid) <= PAGE_H_PX) lo = mid
-          else hi = mid
-        }
-        best = lo
-      }
-    }
-    setOverflow(heightAt(best) > PAGE_H_PX)
-    setFit(best)
+    const a = orderRef.current
+    const b = termsRef.current
+    if (!a || !b) return
+    const total = a.getBoundingClientRect().height + GAP_PX + b.getBoundingClientRect().height
+    setSplit(total > PAGE_H_PX)
     setMeasured(true)
   }, [order, waiver, biz, loading])
 
@@ -125,24 +104,47 @@ export default function PrintContractPage() {
   const t = order.totals
   const payStatus = paymentStatus(order)
 
+  // Terms + signature: one block, so wherever it goes the signature follows the
+  // terms it agrees to.
+  const termsBlock = (
+    <div ref={termsRef}>
+      <div className="border-t border-ink pt-2">
+        <p className="text-xs font-semibold">TERMS · TÉRMINOS</p>
+        <Markdown text={waiver} className="text-[10px] leading-snug text-gray-700" />
+      </div>
+
+      {/* signature — never split across a page break */}
+      <div className="mt-4 flex break-inside-avoid items-end justify-between">
+        <div>
+          {order.signature ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={order.signature.signatureDataUrl} alt="signature" className="h-16 border-b border-ink" />
+              <p className="text-[10px] text-gray-500">
+                Signed · Firmado {formatDateTime(order.signature.signedAt)} · IP {order.signature.ipAddress}
+              </p>
+            </>
+          ) : (
+            <div className="w-64 border-b border-ink pb-8" />
+          )}
+          <p className="text-xs">Customer Signature · Firma del cliente</p>
+        </div>
+      </div>
+    </div>
+  )
+
   return (
     <div className="overflow-x-auto p-2 text-ink print:overflow-visible print:p-0">
       <style>{'@page { size: letter; margin: 0.4in; }'}</style>
 
       {/* toolbar (screen only) */}
       <div className="no-print mx-auto mb-4 flex w-[8.5in] max-w-full flex-wrap items-center justify-between gap-3">
-        <p
-          className={`text-sm font-medium ${
-            overflow ? 'text-amber-700' : 'text-green-700'
-          }`}
-        >
+        <p className="text-sm font-medium text-green-700">
           {!measured
             ? ''
-            : overflow
-              ? '⚠ Too long for one page even at 75% — the end of the terms and the signature will run onto page 2. Shorten the waiver in Settings → Waiver.'
-              : fit < 1
-                ? `✓ Fits on one page (scaled to ${Math.round(fit * 100)}%)`
-                : '✓ Fits on one page'}
+            : split
+              ? '✓ Long order — prints on 2 pages: the order on page 1, the terms and signature together on page 2'
+              : '✓ Fits on one page'}
         </p>
         <button
           onClick={() => {
@@ -161,7 +163,8 @@ export default function PrintContractPage() {
           that prints. In print the frame disappears and the page's own margins
           take over. */}
       <div className="mx-auto min-h-[11in] w-[8.5in] bg-white p-[0.4in] shadow-md ring-1 ring-gray-200 print:min-h-0 print:w-auto print:p-0 print:shadow-none print:ring-0">
-      <div ref={sheetRef} style={{ zoom: fit, width: `${PAGE_W_IN / fit}in` }}>
+      <div style={{ width: `${PAGE_W_IN}in` }}>
+      <div ref={orderRef}>
 
       {/* header */}
       <div className="border-b-2 border-ink pb-3 text-center">
@@ -269,35 +272,28 @@ export default function PrintContractPage() {
         </div>
       </div>
 
-      {/* terms */}
-      <div className="mt-4 border-t border-ink pt-2">
-        <p className="text-xs font-semibold">TERMS · TÉRMINOS</p>
-        <Markdown text={waiver} className="text-[10px] leading-snug text-gray-700" />
       </div>
 
-      {/* signature — never split across a page break */}
-      <div className="mt-4 flex break-inside-avoid items-end justify-between">
-        <div>
-          {order.signature ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={order.signature.signatureDataUrl} alt="signature" className="h-16 border-b border-ink" />
-              <p className="text-[10px] text-gray-500">
-                Signed · Firmado {formatDateTime(order.signature.signedAt)} · IP {order.signature.ipAddress}
-              </p>
-            </>
-          ) : (
-            <div className="w-64 border-b border-ink pb-8" />
-          )}
-          <p className="text-xs">Customer Signature · Firma del cliente</p>
+      {!split && <div className="h-4" />}
+      {!split && termsBlock}
+
+      </div>
+      </div>
+
+      {/* Page 2 for long orders: the terms and the signature, together. */}
+      {split && (
+        <div className="mx-auto min-h-[11in] w-[8.5in] bg-white p-[0.4in] shadow-md ring-1 ring-gray-200 print:min-h-0 print:w-auto print:p-0 print:shadow-none print:ring-0 mt-6 print:mt-0 print:break-before-page">
+          <div style={{ width: `${PAGE_W_IN}in` }}>
+            <p className="mb-2 border-b border-gray-300 pb-1 text-xs text-gray-500">
+              {biz.businessName} · Order · Orden {order.id} · {customerName(order.customer)} · Page 2 · Página 2
+            </p>
+            {termsBlock}
+          </div>
         </div>
-      </div>
+      )}
 
-      </div>
-      </div>
-
-      {/* Driver's license — its own page, so page 1 is always the complete
-          signed agreement and the photos never crowd the signature off it. */}
+      {/* Driver's license — always its own page after the agreement, so the
+          photos never crowd the terms or signature. */}
       {dlUrls.length > 0 && (
         <div className="mx-auto mt-6 w-[8.5in] bg-white p-[0.4in] shadow-md ring-1 ring-gray-200 print:mt-0 print:w-auto print:break-before-page print:p-0 print:shadow-none print:ring-0">
           <p className="text-xs font-semibold">DRIVER&apos;S LICENSE ON FILE · LICENCIA DE CONDUCIR</p>
