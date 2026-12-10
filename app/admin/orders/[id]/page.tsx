@@ -16,6 +16,7 @@ import Collapsible from '@/components/Collapsible'
 import ShareButton from '@/components/ShareButton'
 import OwnerSendJob from '@/components/OwnerSendJob'
 import TextCustomer from '@/components/TextCustomer'
+import KioskSendButton from '@/components/KioskSendButton'
 import ManualBalanceLink from '@/components/ManualBalanceLink'
 import { CLONE_KEY } from '@/components/OrderForm'
 import { syncOrderCalendar } from '@/lib/calendarClient'
@@ -449,6 +450,19 @@ export default function OrderDetailPage() {
           )
         }
       >
+        {/* In the store: the counter iPad (a paired kiosk, never signed in). */}
+        {!order.signature && (
+          <div className="mb-4 border-b border-gray-100 pb-4">
+            <p className="mb-2 text-sm font-medium text-gray-700">Customer is here in the store?</p>
+            <KioskSendButton
+              orderId={order.id}
+              label={[customerName(order.customer), order.event.eventName, formatDate(order.event.eventDate)]
+                .filter(Boolean)
+                .join(' — ')}
+            />
+            <p className="mt-3 text-sm font-medium text-gray-700">Or send them the link:</p>
+          </div>
+        )}
         <textarea
           rows={2}
           value={note}

@@ -9,6 +9,8 @@ export const metadata: Metadata = {
   title: business,
   description: 'Rental orders & e-signature',
   applicationName: business,
+  // The admin app's manifest (app/site.webmanifest/route.ts). /kiosk sets its own.
+  manifest: '/site.webmanifest',
   appleWebApp: { capable: true, statusBarStyle: 'default', title: business },
   icons: {
     icon: [

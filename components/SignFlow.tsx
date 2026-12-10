@@ -7,6 +7,8 @@ import Markdown from './Markdown'
 import { formatTime, formatDate } from '@/lib/orders'
 import { paymentMethodLabel } from '@/lib/types'
 import { acceptedPayments, ACCEPTED_PAYMENTS_TITLE } from '@/lib/settings'
+import { readKioskSecret } from '@/lib/kioskClient'
+import { KIOSK_IDLE_GRACE_MS, KIOSK_IDLE_WARN_MS } from '@/lib/kioskTimes'
 
 export interface SignFlowData {
   orderId: string
@@ -63,6 +65,94 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
     if (el.scrollHeight <= el.clientHeight + 4) setScrolled(true)
   }, [])
 
+  // ── Kiosk mode: the store's paired signing iPad (lib/kiosk.ts) ──────────
+  // Opened as /order/<id>?kiosk=1 on a paired iPad. Read after mount so the
+  // server render and the first browser render match.
+  const [kioskSecret, setKioskSecret] = useState('')
+  useEffect(() => {
+    if (/[?&]kiosk=1\b/.test(window.location.search)) setKioskSecret(readKioskSecret())
+  }, [])
+  const kiosk = !!kioskSecret
+  // While the signature is being saved the server already clears the iPad,
+  // so the poll below must not mistake that for staff taking it back.
+  const submittingRef = useRef(false)
+
+  const kioskCall = (action: string) =>
+    fetch('/api/public/kiosk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-kiosk': kioskSecret },
+      body: JSON.stringify({ action, orderId: data.orderId }),
+    })
+
+  // Staff pressed "Take it back", sent a different order, or unpaired →
+  // straight back to the waiting screen.
+  useEffect(() => {
+    if (!kioskSecret || done) return
+    const iv = setInterval(async () => {
+      if (submittingRef.current) return
+      const out = await kioskCall('poll')
+        .then((r) => r.json())
+        .catch(() => null)
+      if (!out || !('paired' in out) || submittingRef.current) return
+      if (out.paired === false || out.orderId !== data.orderId) window.location.replace('/kiosk')
+    }, 5000)
+    return () => clearInterval(iv)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kioskSecret, done, data.orderId])
+
+  // Signed: show "please hand the iPad back", then return to waiting.
+  useEffect(() => {
+    if (!kioskSecret || !done) return
+    const t = setTimeout(() => {
+      void kioskCall('done').finally(() => window.location.replace('/kiosk'))
+    }, 8000)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kioskSecret, done, data.orderId])
+
+  // Left untouched: 10 minutes → an opaque "Are you still there?" over the
+  // order (it shows the customer's name, address and phone), then 60 seconds →
+  // closed and back to waiting. Measured from the clock so an iPad that slept
+  // through it closes the moment it wakes. Once the warning is up only the
+  // button continues — the tap that wakes a sleeping screen must not dismiss
+  // it (found on the med spa kiosk).
+  const [idleLeft, setIdleLeft] = useState<number | null>(null)
+  const lastActivity = useRef(0)
+  const stillHere = () => {
+    lastActivity.current = Date.now()
+    setIdleLeft(null)
+  }
+  useEffect(() => {
+    if (!kioskSecret || done) return
+    lastActivity.current = Date.now()
+    let closing = false
+    const bump = () => {
+      if (Date.now() - lastActivity.current >= KIOSK_IDLE_WARN_MS) return
+      lastActivity.current = Date.now()
+    }
+    const events = ['pointerdown', 'touchstart', 'keydown', 'input', 'scroll', 'wheel'] as const
+    for (const e of events) window.addEventListener(e, bump, { capture: true, passive: true })
+    const iv = setInterval(() => {
+      const idle = Date.now() - lastActivity.current
+      if (idle >= KIOSK_IDLE_WARN_MS + KIOSK_IDLE_GRACE_MS) {
+        if (closing) return
+        closing = true
+        void kioskCall('timeout')
+          .catch(() => undefined)
+          .finally(() => window.location.replace('/kiosk'))
+      } else if (idle >= KIOSK_IDLE_WARN_MS) {
+        setIdleLeft(Math.ceil((KIOSK_IDLE_WARN_MS + KIOSK_IDLE_GRACE_MS - idle) / 1000))
+      } else {
+        setIdleLeft(null)
+      }
+    }, 1000)
+    return () => {
+      clearInterval(iv)
+      for (const e of events) window.removeEventListener(e, bump, { capture: true })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kioskSecret, done, data.orderId])
+
   // Driver's license capture
   const [dlThumb, setDlThumb] = useState<string | null>(null)
   const [dlUploading, setDlUploading] = useState(false)
@@ -96,6 +186,7 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
   async function submit() {
     if (!agreed || !signature) return
     setSubmitting(true)
+    submittingRef.current = true
     setError('')
     try {
       const res = await fetch(`/api/orders/${data.orderId}/sign`, {
@@ -115,6 +206,7 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
     } catch (e: any) {
       setError(e.message || 'Something went wrong. Please try again.')
       setSubmitting(false)
+      submittingRef.current = false
     }
   }
 
@@ -138,6 +230,12 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
   if (done) {
     return (
       <div className="mx-auto max-w-lg space-y-4 p-6">
+        {kiosk && (
+          <div className="rounded-2xl bg-brand p-6 text-center text-white shadow-sm">
+            <p className="text-xl font-bold">Please hand the iPad back</p>
+            <p className="text-lg">Por favor regrese el iPad al personal</p>
+          </div>
+        )}
         <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
           <div className="text-5xl">✅</div>
           <h1 className="mt-4 text-xl font-bold text-green-700">You&apos;re all set!</h1>
@@ -158,7 +256,7 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
                 </p>
               </div>
             )}
-            {data.payment.method === 'square' && data.payment.squareLink && data.totals.deposit != null && (
+            {!kiosk && data.payment.method === 'square' && data.payment.squareLink && data.totals.deposit != null && (
               <a
                 href={data.payment.squareLink}
                 target="_blank"
@@ -314,7 +412,7 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
             Pay by Zelle · Pague por Zelle: <strong>{data.payment.zelle}</strong> ({money(payNow)})
           </p>
         )}
-        {data.payment.method === 'square' && data.payment.squareLink && (
+        {!kiosk && data.payment.method === 'square' && data.payment.squareLink && (
           <a
             href={data.payment.squareLink}
             target="_blank"
@@ -443,6 +541,37 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
           </button>
         </div>
       </div>
+
+      {idleLeft !== null && (
+        // Opaque and over everything: whoever walks up sees no one's details.
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="kiosk-idle-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-white px-6"
+        >
+          <div className="w-full max-w-sm text-center">
+            <h2 id="kiosk-idle-title" className="text-2xl font-semibold text-gray-900">
+              Are you still there?
+            </h2>
+            <p className="text-xl text-gray-700">¿Sigue ahí?</p>
+            <p className="mt-3 text-base text-gray-600">
+              For your privacy this order closes in{' '}
+              <strong className="tabular-nums">{idleLeft}</strong> seconds.
+              <br />
+              Por su privacidad, esta orden se cierra en{' '}
+              <strong className="tabular-nums">{idleLeft}</strong> segundos.
+            </p>
+            <button
+              type="button"
+              onClick={stillHere}
+              className="mt-6 w-full rounded-xl bg-brand py-4 text-lg font-semibold text-white hover:opacity-90"
+            >
+              I&apos;m still here · Sigo aquí
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

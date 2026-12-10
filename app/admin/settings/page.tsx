@@ -6,6 +6,7 @@ import { auth } from '@/lib/firebase/client'
 import { getWaiver, saveWaiver, DEFAULT_WAIVER } from '@/lib/waiver'
 import { getBusinessSettings, saveBusinessSettings, StaffMember } from '@/lib/settings'
 import MarkdownField from '@/components/MarkdownField'
+import SigningIpadCard from '@/components/SigningIpadCard'
 import { useToast } from '@/components/Toast'
 
 // Every settings card is read-only until someone presses Edit, so a stray tap
@@ -135,9 +136,13 @@ export default function SettingsPage() {
   const [confirmPw, setConfirmPw] = useState('')
   const [pwSaving, setPwSaving] = useState(false)
 
-  const TABS = ['General', 'Payments', 'Staff & Crew', 'Media & Consent', 'Waiver', 'Account'] as const
+  const TABS = ['General', 'Payments', 'Staff & Crew', 'Signing iPad', 'Media & Consent', 'Waiver', 'Account'] as const
   type Tab = typeof TABS[number]
   const [activeTab, setActiveTab] = useState<Tab>('General')
+  // ?tab=ipad opens the Signing iPad tab (the "no iPad paired" link on an order).
+  useEffect(() => {
+    if (/[?&]tab=ipad\b/.test(window.location.search)) setActiveTab('Signing iPad')
+  }, [])
 
   // Service-account address + whether it can actually reach the saved calendar.
   useEffect(() => {
@@ -671,6 +676,9 @@ export default function SettingsPage() {
           )}
         </LockedSection>
       )}
+
+      {/* Signing iPad — actions, not settings fields, so not behind Edit. */}
+      {activeTab === 'Signing iPad' && <SigningIpadCard />}
 
       {/* Account — not locked: changing the password already demands the current one. */}
       {activeTab === 'Account' && (

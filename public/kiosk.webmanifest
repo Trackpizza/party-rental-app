@@ -1,0 +1,16 @@
+{
+  "id": "/kiosk",
+  "name": "Signing iPad",
+  "short_name": "Sign",
+  "description": "Customers review and sign rental orders here. No staff sign-in on this device.",
+  "start_url": "/kiosk",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#7c2d91",
+  "icons": [
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
+}
