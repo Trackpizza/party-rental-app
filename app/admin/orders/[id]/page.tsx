@@ -439,7 +439,14 @@ export default function OrderDetailPage() {
       {/* Send signing link */}
       <Collapsible
         title="Send signing link to customer"
-        subtitle={order.customer.email ? `Sends to ${order.customer.email}` : 'No email on file — use Copy link'}
+        // Open until it is signed: right after saving a new order, the iPad
+        // button is the next thing Oscar needs at the counter.
+        defaultOpen={!order.signature}
+        subtitle={
+          order.signature
+            ? 'Signed'
+            : `In the store: 📲 Send to the iPad · or send the link${order.customer.email ? ` to ${order.customer.email}` : ''}`
+        }
         badge={
           order.signature ? (
             <StatusChip label="Signed" tone="good" />
