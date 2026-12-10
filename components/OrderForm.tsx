@@ -509,6 +509,19 @@ export default function OrderForm({
               className={`${inputCls} w-full`}
             />
           </Field>
+          <div className="sm:col-span-2">
+            <Field label="Date / time notes · Notas de fecha y hora">
+              <textarea
+                rows={2}
+                value={draft.event.dateNotes ?? ''}
+                onChange={(e) =>
+                  patch((d) => ({ ...d, event: { ...d.event, dateNotes: e.target.value } }))
+                }
+                placeholder="e.g. Deliver the night before · Call 30 min before arriving"
+                className={`${inputCls} w-full`}
+              />
+            </Field>
+          </div>
           <Field label="Pickup Date">
             <input
               type="date"

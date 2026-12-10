@@ -78,6 +78,11 @@ export default async function JobPage({ params }: { params: { id: string } }) {
             <Info label="Pickup / Recoger" value={formatDate(order.event.pickupDate) || '—'} />
             <Info label="Pickup time / Hora" value={formatTime(order.event.pickupTime) || '—'} />
           </div>
+          {order.event.dateNotes?.trim() && (
+            <p className="mt-3 whitespace-pre-wrap rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+              <b>📅 Date notes · Notas de fecha:</b> {order.event.dateNotes.trim()}
+            </p>
+          )}
         </section>
 
         {/* Where + who */}

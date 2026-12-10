@@ -165,6 +165,9 @@ export default function CalendarPage() {
                       : ''}
                     {formatTime(o.event.pickupTime) || '—'}
                   </p>
+                  {o.event.dateNotes?.trim() && (
+                    <p className="text-sm text-amber-700">📅 {o.event.dateNotes.trim()}</p>
+                  )}
                   <p className="text-sm text-gray-500">
                     {o.items.filter((i) => i.qty).map((i) => `${i.qty} ${itemName(i)}`).join(', ') ||
                       'No items'}

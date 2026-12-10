@@ -46,6 +46,7 @@ function describe(o: Order, kind: 'Delivery' | 'Pickup'): string {
   const lines = [
     `${kind} — ${customerName(o.customer) || 'Customer'}`,
     when ? `${kind} time: ${when}` : '',
+    o.event.dateNotes?.trim() ? `Date notes: ${o.event.dateNotes.trim()}` : '',
     o.customer.phone ? `Phone: ${o.customer.phone}` : '',
     o.event.eventName ? `Event: ${o.event.eventName}` : '',
     '',

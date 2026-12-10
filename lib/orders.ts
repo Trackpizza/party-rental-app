@@ -37,6 +37,7 @@ export function calendarKey(o: Order | OrderDraft): string {
     o.event.deliveryTime,
     o.event.pickupDate,
     o.event.pickupTime,
+    o.event.dateNotes || '',
     [c.firstName, c.lastName].filter(Boolean).join(' ').trim(),
     [c.address, c.address2, c.city, c.state, c.zip].filter(Boolean).join(', '),
     o.items
@@ -134,6 +135,7 @@ export function buildEmptyOrder(): OrderDraft {
       stairs: false,
       propertyType: 'private',
       notes: '',
+      dateNotes: '',
     },
     items,
     totals: {

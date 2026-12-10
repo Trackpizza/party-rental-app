@@ -108,6 +108,7 @@ export default async function OrderSignPage({
       deliveryTime: order.event.deliveryTime,
       pickupDate: order.event.pickupDate || '',
       pickupTime: order.event.pickupTime,
+      dateNotes: order.event.dateNotes?.trim() || '',
       propertyType: order.event.propertyType ?? 'private',
     },
     payment: {

@@ -160,7 +160,10 @@ export interface EventInfo {
   surfaces: SurfaceType[]
   stairs: boolean
   propertyType?: PropertyType // defaults to 'private' (consent clause shown); legacy orders lack it
-  notes: string
+  notes: string          // setup notes (stairs, surface, access) — "Surface & notes"
+  // Scheduling notes that belong with the dates: "deliver the night before",
+  // "call 30 min before arriving". Separate from the setup notes above.
+  dateNotes?: string
 }
 
 export interface Totals {

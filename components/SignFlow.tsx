@@ -33,6 +33,7 @@ export interface SignFlowData {
     deliveryTime: string
     pickupDate: string
     pickupTime: string
+    dateNotes?: string
     propertyType?: 'private' | 'public'
   }
   payment: { method: string | null; zelle: string; squareLink: string | null }
@@ -234,6 +235,11 @@ export default function SignFlow({ data }: { data: SignFlowData }) {
           Event {formatDate(data.event.eventDate) || '—'} {formatTime(data.event.deliveryTime)} → Pickup{' '}
           {formatDate(data.event.pickupDate || data.event.eventDate) || '—'} {formatTime(data.event.pickupTime)}
         </p>
+        {data.event.dateNotes && (
+          <p className="mt-1 whitespace-pre-wrap text-sm text-gray-600">
+            <b>Date notes · Notas de fecha:</b> {data.event.dateNotes}
+          </p>
+        )}
         <table className="mt-3 w-full text-sm">
           <tbody>
             {activeItems.map((i, idx) => (

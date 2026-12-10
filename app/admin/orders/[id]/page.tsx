@@ -529,6 +529,11 @@ export default function OrderDetailPage() {
           <Info label="Pickup time" value={formatTime(order.event.pickupTime) || '—'} />
           <Info label="Miles" value={order.totals.miles != null ? String(order.totals.miles) : '—'} />
         </div>
+        {order.event.dateNotes?.trim() && (
+          <p className="mt-2 whitespace-pre-wrap text-sm text-gray-600">
+            <span className="text-gray-400">Date notes:</span> {order.event.dateNotes.trim()}
+          </p>
+        )}
 
         <table className="mt-4 w-full text-sm">
           <thead>

@@ -187,6 +187,11 @@ export default function PrintContractPage() {
         <div><b>Date · Fecha:</b> {formatDate(order.todaysDate) || '—'}</div>
         <div><b>Event start · Inicio:</b> {formatDate(order.event.eventDate) || '—'} {formatTime(order.event.deliveryTime)}</div>
         <div><b>Pickup · Recoger:</b> {formatDate(order.event.pickupDate || order.event.eventDate) || '—'} {formatTime(order.event.pickupTime)}</div>
+        {order.event.dateNotes?.trim() && (
+          <div className="col-span-2 whitespace-pre-wrap">
+            <b>Date notes · Notas de fecha:</b> {order.event.dateNotes.trim()}
+          </div>
+        )}
       </div>
 
       {/* customer */}
